@@ -26,6 +26,9 @@ export default function PortalLive() {
   return profile.role === "staff" ? <StaffDashboard profile={profile} /> : <ClientDashboard profile={profile} />;
 }
 
+// Google sign-in shows only once the Google provider is set up in Supabase (VITE_GOOGLE_SIGNIN=on).
+const googleOn = import.meta.env.VITE_GOOGLE_SIGNIN === "on";
+
 function GoogleMark() {
   return <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.9-5.5 3.9-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 3.1 14.7 2 12 2 6.5 2 2 6.5 2 12s4.5 10 10 10c5.8 0 9.6-4.1 9.6-9.8 0-.7-.1-1.2-.2-1.7H12z" /></svg>;
 }
@@ -53,8 +56,10 @@ function SignIn() {
           <h1 className="mt-2 text-3xl font-bold">Your appointments, papers and messages in one place.</h1>
           {!sent ? (
             <form className="mt-6 space-y-4" onSubmit={sendLink}>
+              {googleOn && (<>
               <Button type="button" variant="glass" size="lg" className="w-full bg-white" onClick={google}><GoogleMark />Continue with Google</Button>
               <div className="flex items-center gap-3 text-xs text-cream-dim"><span className="h-px flex-1 bg-navy/10" />or<span className="h-px flex-1 bg-navy/10" /></div>
+              </>)}
               <div><Label htmlFor="l-email">Email</Label><Input id="l-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" /></div>
               <Button type="submit" variant="pop" size="lg" className="w-full" disabled={busy}><Mail />{busy ? "Sending…" : "Email me a sign-in link"}</Button>
               <p className="text-center text-xs text-cream-dim">No password needed. Use the email you booked with to see your appointments.</p>
