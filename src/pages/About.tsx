@@ -1,7 +1,7 @@
 import { MapPin, Scale, ShieldCheck, Stamp } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { PageHead } from "@/components/layout";
-import { Fern } from "@/components/art";
+import { Seal } from "@/components/art";
 import { hours } from "@/lib/data";
 import { ContactSection } from "./Home";
 
@@ -19,7 +19,7 @@ export default function About() {
       <PageHead eyebrow="About" title="A small practice that keeps paperwork human." text="Pirma Facie means signature on its face. We help people and small businesses get documents right the first time, with a lawyer who explains each one in plain words." />
       <section className="container-pf mt-12 grid gap-4 md:grid-cols-[1.1fr_.9fr]">
         <Card className="relative overflow-hidden p-8">
-          <Fern className="pointer-events-none absolute -right-20 -top-10 w-72 opacity-60" opacity={0.25} seed={1} />
+          <Seal className="pointer-events-none absolute -right-16 -top-14 w-64 opacity-25" />
           <div className="eyebrow">Your notary</div>
           <h2 className="mt-3 text-3xl font-bold">Atty. [Full name]</h2>
           <p className="mt-1 text-cream-muted">Notary public for [City] · Commission No. [—] · Roll of Attorneys No. [—]</p>
@@ -32,7 +32,7 @@ export default function About() {
             { Icon: Scale, t: "Lawyer on site", d: "Ask questions before you sign. Advice is part of the visit." },
             { Icon: ShieldCheck, t: "Private by design", d: "Your files are kept in your portal, and only you and our staff can see them." },
           ].map(({ Icon, t, d }) => (
-            <Card key={t} className="flex gap-4 p-5"><Icon className="mt-1 size-6 shrink-0 text-sage-light" /><div><h3 className="font-bold">{t}</h3><p className="text-sm text-cream-muted">{d}</p></div></Card>
+            <Card key={t} className="flex gap-4 p-5"><Icon className="mt-1 size-6 shrink-0 text-gold" /><div><h3 className="font-bold">{t}</h3><p className="text-sm text-cream-muted">{d}</p></div></Card>
           ))}
         </div>
       </section>

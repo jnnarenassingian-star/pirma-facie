@@ -19,7 +19,7 @@ export function Nav({ route }: { route: Route }) {
       <div className="container-pf">
         <nav className="glass-strong flex items-center justify-between gap-3 rounded-full py-2 pl-3 pr-2" aria-label="Main">
           <a href="#home" className="flex items-center gap-2.5 rounded-full pr-2 font-display text-lg font-extrabold">
-            <Logo className="size-8" /> Pirma Facie
+            <Logo className="size-9" /> <span>Pirma <em className="font-normal italic text-[#e7a7ae]">Facie</em></span>
           </a>
           <div className="hidden items-center gap-1 md:flex">
             {links.map((l) => (
@@ -74,7 +74,7 @@ export function Footer() {
     <footer className="mt-24 border-t border-white/10 pb-32 pt-12 md:pb-12">
       <div className="container-pf grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-3">
-          <div className="flex items-center gap-2.5 font-display text-lg font-extrabold"><Logo className="size-8" /> Pirma Facie</div>
+          <div className="flex items-center gap-2.5 font-display text-lg font-extrabold"><Logo className="size-9" /> <span>Pirma <em className="font-normal italic text-[#e7a7ae]">Facie</em></span></div>
           <p className="max-w-xs text-sm text-cream-muted">Legal and notary public services. Book online, pay with GCash or card, and get your papers done in one visit.</p>
         </div>
         <div>

@@ -48,7 +48,7 @@ function ServiceCard({ s }: { s: Service }) {
         <p className="mt-2 text-cream-muted">{s.blurb}</p>
         <div className="mt-5 eyebrow">Bring</div>
         <ul className="mt-2 flex-1 space-y-1.5 text-sm">
-          {s.bring.map((b) => <li key={b} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sage-light" />{b}</li>)}
+          {s.bring.map((b) => <li key={b} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-gold" />{b}</li>)}
         </ul>
         <Button variant="outline" className="mt-6 self-start" onClick={() => go("book", s.id)}>Book {s.name.toLowerCase()} <ArrowRight /></Button>
       </Card>

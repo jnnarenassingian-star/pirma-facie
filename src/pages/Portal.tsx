@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { EmptyPlate, Fern } from "@/components/art";
+import { EmptyPlate, Seal } from "@/components/art";
 import { sampleAppts, sampleDocs, sampleMsgs, type Appt, type Doc, type Msg } from "@/lib/data";
 import { go } from "@/lib/router";
 import { cn, load, peso, save } from "@/lib/utils";
@@ -29,8 +29,8 @@ function SignIn({ onSignIn }: { onSignIn: (u: User) => void }) {
   const [sent, setSent] = useState(false);
   return (
     <section className="relative isolate">
-      <div aria-hidden className="absolute left-1/2 top-10 -z-10 size-[480px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(111,138,106,.32),transparent_65%)] blur-md" />
-      <Fern className="pointer-events-none absolute -left-24 top-24 -z-10 w-80 -rotate-12 opacity-70" opacity={0.25} seed={2} />
+      <div aria-hidden className="absolute left-1/2 top-10 -z-10 size-[480px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(201,154,69,.2),transparent_65%)] blur-md" />
+      <Seal className="pointer-events-none absolute -left-24 top-20 -z-10 w-80 opacity-25" spin />
       <div className="container-pf grid min-h-[70vh] place-items-center py-14">
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }} className="w-full max-w-md">
           <Card className="p-8">

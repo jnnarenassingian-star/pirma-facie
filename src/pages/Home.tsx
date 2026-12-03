@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { FaqList } from "@/components/ui/accordion";
 import { Input, Label, Select, Textarea } from "@/components/ui/field";
-import { Fern } from "@/components/art";
+import { Seal } from "@/components/art";
 import { faqs, hours, posts, services, slotsFor } from "@/lib/data";
 import { go } from "@/lib/router";
 import { peso } from "@/lib/utils";
@@ -68,7 +68,7 @@ function TiltCard() {
             </li>
           ))}
         </ul>
-        <div className="mt-4 flex items-center gap-2 text-xs text-cream-muted"><ShieldCheck className="size-4 text-sage-light" /> Free to reschedule up to 2 hours before</div>
+        <div className="mt-4 flex items-center gap-2 text-xs text-cream-muted"><ShieldCheck className="size-4 text-gold" /> Free to reschedule up to 2 hours before</div>
       </motion.div>
     </div>
   );
@@ -80,10 +80,12 @@ export default function Home() {
     <>
       {/* Hero */}
       <section className="relative isolate">
-        <div aria-hidden className="absolute right-[4%] top-0 -z-10 size-[520px] rounded-full bg-[radial-gradient(circle,rgba(111,138,106,.38),transparent_65%)] blur-md" />
-        <motion.div aria-hidden className="absolute -bottom-24 -right-16 -z-10 w-[480px] max-w-[90vw]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, ease }}>
-          <Fern className="w-full rotate-[8deg]" opacity={0.35} />
-        </motion.div>
+        <div aria-hidden className="absolute right-[2%] top-0 -z-10 size-[560px] rounded-full bg-[radial-gradient(circle,rgba(201,154,69,.22),transparent_62%)] blur-md" />
+        <div aria-hidden className="absolute -right-24 top-4 -z-10 w-[520px] max-w-[110vw] opacity-[.14] md:-right-6 md:top-0 md:opacity-40">
+          <motion.div initial={{ opacity: 0, scale: 0.96, rotate: -8 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ duration: 0.9, ease }}>
+            <Seal className="w-full drop-shadow-[0_0_40px_rgba(201,154,69,.25)]" spin />
+          </motion.div>
+        </div>
         <div className="container-pf grid items-center gap-10 pb-10 pt-14 md:grid-cols-[1.1fr_.9fr] md:pt-24">
           <div>
             <motion.div {...reveal(0)}>
@@ -117,7 +119,7 @@ export default function Home() {
             { Icon: Stamp, t: "Sign and go", d: "Appear in person with your ID, sign before the notary, and leave with your document." },
           ].map(({ Icon, t, d }, i) => (
             <li key={t}><Card className="h-full">
-              <div className="flex items-center justify-between"><Icon className="size-6 text-sage-light" /><span className="font-mono text-xs text-cream-dim">Step {i + 1}</span></div>
+              <div className="flex items-center justify-between"><Icon className="size-6 text-gold" /><span className="font-mono text-xs text-cream-dim">Step {i + 1}</span></div>
               <h3 className="mt-6 text-xl font-bold">{t}</h3>
               <p className="mt-2 text-cream-muted">{d}</p>
             </Card></li>
@@ -152,7 +154,7 @@ export default function Home() {
               const today = (new Date().getDay() + 6) % 7 === i;
               return (
                 <li key={h.day} className="flex justify-between py-2.5 text-[15px]">
-                  <span className={today ? "font-semibold" : "text-cream-muted"}>{h.day}{today && <span className="ml-2 text-xs text-sage-light">Today</span>}</span>
+                  <span className={today ? "font-semibold" : "text-cream-muted"}>{h.day}{today && <span className="ml-2 text-xs text-gold">Today</span>}</span>
                   <span className={today ? "font-semibold" : "text-cream-muted"}>{h.open ? `${h.open} to ${h.close}` : "Closed"}</span>
                 </li>
               );

@@ -9,7 +9,7 @@
     @apply bg-navy-950 text-cream font-sans antialiased;
     background:
       radial-gradient(70% 60% at 80% -10%, rgba(42,61,99,.9) 0%, transparent 60%),
-      radial-gradient(50% 40% at 0% 30%, rgba(111,138,106,.10) 0%, transparent 70%),
+      radial-gradient(50% 40% at 0% 30%, rgba(201,154,69,.07) 0%, transparent 70%),
       #0b1222;
     background-attachment: fixed;
     min-height: 100dvh;

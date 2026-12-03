@@ -9,6 +9,7 @@ export default {
         coral: { DEFAULT: "#ff6b57", soft: "#ff8a7a" },
         cream: { DEFAULT: "#f5f1ea", muted: "#b9c0cf", dim: "#8a93a8" },
         sage: { DEFAULT: "#6f8a6a", light: "#9fb89a" },
+        gold: { DEFAULT: "#d9b062", deep: "#c99a45" },
         ink: "#111111",
         border: "rgba(255,255,255,0.12)",
       },

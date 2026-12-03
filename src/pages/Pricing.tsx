@@ -45,7 +45,7 @@ export default function Pricing() {
                   <span className="text-sm text-cream-muted">{price === 0 ? "no monthly fee" : "per month"}</span>
                 </div>
                 <ul className="mt-6 flex-1 space-y-2 text-[15px]">
-                  {p.features.map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-sage-light" />{f}</li>)}
+                  {p.features.map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-gold" />{f}</li>)}
                 </ul>
                 <Button variant={p.popular ? "pop" : "outline"} className="mt-8" onClick={() => go("book", p.id === "walkin" ? undefined : "retainer")}>
                   {p.id === "walkin" ? "Book a service" : "Start with a call"}

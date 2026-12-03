@@ -109,7 +109,7 @@ export default function Book({ param }: { param?: string }) {
                     {files.length > 0 && (
                       <ul className="mt-3 space-y-2">{files.map((f, i) => (
                         <li key={i} className="flex items-center justify-between gap-3 rounded-xl2 bg-white/[0.05] px-3 py-2 text-sm">
-                          <span className="flex min-w-0 items-center gap-2"><FileText className="size-4 shrink-0 text-sage-light" /><span className="truncate">{f.name}</span></span>
+                          <span className="flex min-w-0 items-center gap-2"><FileText className="size-4 shrink-0 text-gold" /><span className="truncate">{f.name}</span></span>
                           <button aria-label={"Remove " + f.name} onClick={() => setFiles(files.filter((_, j) => j !== i))} className="text-cream-muted hover:text-cream"><X className="size-4" /></button>
                         </li>))}</ul>
                     )}
@@ -225,7 +225,7 @@ function DateTime({ date, time, setDate, setTime }: { date: Date | null; time: s
               <button key={i} disabled={disabled} onClick={() => setDate(d)} aria-pressed={sel} aria-label={d.toDateString()}
                 className={cn("relative aspect-square rounded-2xl text-[15px] tnum transition-colors duration-150", disabled ? "text-cream-dim/50" : "hover:bg-white/10", sel && "bg-cream font-semibold text-ink hover:bg-cream")}>
                 {d.getDate()}
-                {!disabled && !sel && <span className="absolute bottom-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-sage-light" />}
+                {!disabled && !sel && <span className="absolute bottom-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-gold" />}
               </button>
             );
           })}
