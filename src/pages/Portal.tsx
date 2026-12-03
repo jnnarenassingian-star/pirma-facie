@@ -13,7 +13,15 @@ import { cn, load, peso, save } from "@/lib/utils";
 
 type User = { name: string; email: string; via: "email" | "google" };
 
+import PortalLive from "./PortalLive";
+import { live } from "@/lib/supabase";
+
 export default function Portal() {
+  if (live) return <PortalLive />;
+  return <PortalDemo />;
+}
+
+function PortalDemo() {
   const [user, setUser] = useState<User | null>(() => load<User | null>("user", null));
   const signIn = (u: User) => { save("user", u); setUser(u); toast.success("Signed in", { description: u.email }); };
   const signOut = () => { save("user", null); setUser(null); };

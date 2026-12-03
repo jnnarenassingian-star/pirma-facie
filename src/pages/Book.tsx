@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Drawer } from "vaul";
 import NumberFlow from "@number-flow/react";
@@ -10,6 +10,9 @@ import { Input, Label, Select, Textarea } from "@/components/ui/field";
 import { lengthLabel, priceLabel, refundPolicy, services, slotsFor, type Appt } from "@/lib/data";
 import { go } from "@/lib/router";
 import { cn, load, peso, save } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
+
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 const steps = ["Service", "Date and time", "Your details", "Payment"] as const;
 type Pay = "gcash" | "card" | "desk";
@@ -33,15 +36,31 @@ export default function Book({ param }: { param?: string }) {
   const perDoc = service.unit === "per document";
   const quote = service.price === null;
   const total = quote ? 0 : (service.price ?? 0) * (perDoc ? copies : 1);
-  const payMethod: Pay = quote ? "desk" : pay;
+  const payMethod: Pay = quote || supabase ? "desk" : pay;
   const canNext = [true, !!(date && time), !!(form.name && /\S+@\S+\.\S+/.test(form.email) && form.phone && form.agree), true][step];
 
   const move = (d: number) => { setDir(d); setStep((s) => Math.max(0, Math.min(3, s + d))); };
-  const confirm = () => {
-    const appt: Appt = { id: "PF-" + Math.floor(2500 + Math.random() * 400), service: service.name, date: date!.toISOString().slice(0, 10), time: time!, status: payMethod === "desk" ? "Pending" : "Confirmed", paid: payMethod !== "desk", amount: total, method: payMethod === "gcash" ? "GCash" : payMethod === "card" ? "Card" : undefined };
+  const [saving, setSaving] = useState(false);
+  const confirm = async () => {
+    const day = ymd(date!);
+    const when = `${service.name} on ${date!.toLocaleDateString("en-PH", { weekday: "long", month: "short", day: "numeric" })} at ${time}`;
+    if (supabase) {
+      setSaving(true);
+      const { data, error } = await supabase.rpc("create_booking", {
+        p_email: form.email, p_name: form.name, p_phone: form.phone, p_service_id: service.id, p_day: day, p_slot: time,
+        p_mode: mode, p_copies: copies, p_pay_method: payMethod, p_id_type: form.idType, p_purpose: form.purpose || null, p_notes: form.notes || null,
+      });
+      setSaving(false);
+      if (error || !data?.[0]) { toast.error("Booking not saved", { description: error?.message.replace(/^.*?: /, "") ?? "Please try again." }); return; }
+      const r = data[0] as { ref: string; amount: number; status: Appt["status"] };
+      setDone({ id: r.ref, service: service.name, date: day, time: time!, status: r.status, paid: false, amount: r.amount });
+      toast.success("Booking received", { description: when });
+      return;
+    }
+    const appt: Appt = { id: "PF-" + Math.floor(2500 + Math.random() * 400), service: service.name, date: day, time: time!, status: payMethod === "desk" ? "Pending" : "Confirmed", paid: payMethod !== "desk", amount: total, method: payMethod === "gcash" ? "GCash" : payMethod === "card" ? "Card" : undefined };
     save("appts", [appt, ...load<Appt[]>("appts", [])]);
     setDone(appt);
-    toast.success("Booking confirmed", { description: `${service.name} on ${date!.toLocaleDateString("en-PH", { weekday: "long", month: "short", day: "numeric" })} at ${time}` });
+    toast.success("Booking confirmed", { description: when });
   };
 
   if (done) return <Confirmation appt={done} files={files.length} bring={service.bring} />;
@@ -144,7 +163,7 @@ export default function Book({ param }: { param?: string }) {
                     { id: "gcash", Icon: Smartphone, t: "GCash", d: "You'll approve the payment in your GCash app." },
                     { id: "card", Icon: CreditCard, t: "Debit or credit card", d: "Visa or Mastercard, through a secure checkout page." },
                     { id: "desk", Icon: Landmark, t: quote ? "Pay after your quote" : "Pay at the office", d: quote ? "We send the price for your deed before the visit. Pay by GCash, card or cash." : "Cash, GCash or card on the day. Your slot is held for 24 hours." },
-                  ] as const).filter((o) => !quote || o.id === "desk").map(({ id, Icon, t, d }) => (
+                  ] as const).filter((o) => !(quote || supabase) || o.id === "desk").map(({ id, Icon, t, d }) => (
                     <button key={id} role="radio" aria-checked={payMethod === id} onClick={() => setPay(id)}
                       className={cn("glass flex items-center gap-4 rounded-glass p-5 text-left transition-[background-color,border-color] duration-150", payMethod === id ? "border-cream/60 bg-navy/[0.1]" : "hover:bg-navy/[0.06]")}>
                       <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-navy/[0.08]"><Icon className="size-5" /></span>
@@ -160,7 +179,7 @@ export default function Book({ param }: { param?: string }) {
                       I have read the rescheduling and refund policy.
                     </label>
                   </div>
-                  <p className="text-sm text-cream-dim">Preview only: no payment is taken. Live GCash and card payments switch on once a payment provider is connected.</p>
+                  <p className="text-sm text-cream-dim">{supabase ? "Online payment with GCash and card is coming soon. For now, pay at the office on the day." : "Preview only: no payment is taken. Live GCash and card payments switch on once a payment provider is connected."}</p>
                 </div>
               )}
             </motion.div>
@@ -172,7 +191,7 @@ export default function Book({ param }: { param?: string }) {
               <div className="lg:hidden"><MobileSummary>{summary}</MobileSummary></div>
               {step < 3
                 ? <Button variant="pop" size="lg" disabled={!canNext} onClick={() => move(1)}>Continue <ArrowRight /></Button>
-                : <Button variant="pop" size="lg" disabled={!agreeRefund} onClick={confirm}>{quote ? "Request appointment" : payMethod === "desk" ? "Reserve slot" : `Pay ${peso(total)}`}</Button>}
+                : <Button variant="pop" size="lg" disabled={!agreeRefund || saving} onClick={confirm}>{quote ? "Request appointment" : payMethod === "desk" ? "Reserve slot" : `Pay ${peso(total)}`}</Button>}
             </div>
           </div>
           {step === 2 && !canNext && <p className="mt-2 text-right text-sm text-cream-dim">Fill in your name, email and mobile number, and tick the box to continue.</p>}
@@ -229,7 +248,15 @@ function DateTime({ date, time, setDate, setTime }: { date: Date | null; time: s
     return [...Array(first).fill(null), ...Array.from({ length: n }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1))];
   }, [month]);
   const max = new Date(today); max.setDate(max.getDate() + 60);
-  const slots = date ? slotsFor(date) : [];
+  const [taken, setTaken] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!supabase) return;
+    const from = ymd(today), to = ymd(new Date(today.getTime() + 62 * 864e5));
+    supabase.rpc("booked_slots", { p_from: from, p_to: to }).then(({ data }) =>
+      setTaken(new Set(((data as { day: string; slot: string }[]) ?? []).map((r) => r.day + " " + r.slot))));
+  }, [today]);
+  const open = (d: Date) => slotsFor(d).filter((t) => !taken.has(ymd(d) + " " + t));
+  const slots = date ? open(date) : [];
   const isPrev = month <= new Date(today.getFullYear(), today.getMonth(), 1);
   return (
     <div className="grid gap-4 md:grid-cols-[1.1fr_.9fr]">
@@ -245,7 +272,7 @@ function DateTime({ date, time, setDate, setTime }: { date: Date | null; time: s
         <div className="grid grid-cols-7 gap-1">
           {days.map((d, i) => {
             if (!d) return <div key={i} />;
-            const disabled = d <= today || d > max || slotsFor(d).length === 0;
+            const disabled = d <= today || d > max || open(d).length === 0;
             const sel = date?.toDateString() === d.toDateString();
             return (
               <button key={i} disabled={disabled} onClick={() => setDate(d)} aria-pressed={sel} aria-label={d.toDateString()}
