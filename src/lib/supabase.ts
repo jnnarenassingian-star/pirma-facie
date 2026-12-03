@@ -1,8 +1,10 @@
 import { createClient, type Session } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+// The project URL and publishable key are public by design (every visitor's browser receives them);
+// data is protected by row-level security. Vercel env vars, if set, override these.
+const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || "https://ovddwmommgdvyoghkzod.supabase.co";
+const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) || "sb_publishable_WyAw-Q-2aKSLaG-AVtLyqw_R2XJ_7HP";
 
 // Without keys the site runs in demo mode (data saved only in this browser).
 export const supabase = url && key
