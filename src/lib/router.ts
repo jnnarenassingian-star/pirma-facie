@@ -4,6 +4,8 @@ export const routes = ["home", "services", "pricing", "about", "book", "portal",
 export type Route = (typeof routes)[number];
 const parse = (): { route: Route; param?: string } => {
   const h = location.hash.replace(/^#/, "");
+  // Coming back from an email sign-in link (#access_token=… or #error=…): show the portal.
+  if (/(^|&)(access_token|error)=/.test(h)) return { route: "portal" };
   const [r, param] = h.split("--");
   return { route: (routes as readonly string[]).includes(r) ? (r as Route) : "home", param };
 };

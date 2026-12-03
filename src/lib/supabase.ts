@@ -8,7 +8,7 @@ const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
 
 // Without keys the site runs in demo mode (data saved only in this browser).
 export const supabase = url && key
-  ? createClient(url, key, { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true } })
+  ? createClient(url, key, { auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true } })
   : null;
 export const live = !!supabase;
 
@@ -27,7 +27,8 @@ export function useSession() {
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
       // After returning from Google or an email link, land on the portal.
-      if (event === "SIGNED_IN" && (!location.hash || location.hash === "#")) location.hash = "portal";
+      // (Implicit flow: the email link works even when it opens in a different browser or app than the one that asked for it.)
+      if (event === "SIGNED_IN" && (!location.hash || location.hash === "#" || location.hash.includes("access_token"))) location.hash = "portal";
     });
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -38,4 +39,10 @@ export function useSession() {
   return { session, profile, ready };
 }
 
-export const redirectTo = () => location.origin + location.pathname;
+export const redirectTo = () => location.origin + "/";
+
+// An expired or already-used email link comes back with an error in the URL.
+export function authLinkError(): string | null {
+  const q = new URLSearchParams(location.search + "&" + location.hash.replace(/^#/, ""));
+  return q.get("error_description");
+}

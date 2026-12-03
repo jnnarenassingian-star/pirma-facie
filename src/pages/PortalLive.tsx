@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyPlate, Seal } from "@/components/art";
 import { go } from "@/lib/router";
 import { cn, peso, ymd } from "@/lib/utils";
-import { redirectTo, supabase, useSession, type LiveAppt, type LiveDoc, type LiveMsg, type Profile } from "@/lib/supabase";
+import { authLinkError, redirectTo, supabase, useSession, type LiveAppt, type LiveDoc, type LiveMsg, type Profile } from "@/lib/supabase";
 
 const sb = supabase!;
 const fmtDate = (d: string) => new Date(d + (d.length === 10 ? "T00:00:00" : "")).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" });
@@ -37,6 +37,10 @@ function SignIn() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const err = authLinkError();
+    if (err) { toast.error("That sign-in link didn't work", { description: err.replace(/\+/g, " ") + ". Please ask for a new link." }); history.replaceState(null, "", location.pathname + "#portal"); }
+  }, []);
   const google = async () => {
     const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } });
     if (error) toast.error("Google sign-in isn't available yet", { description: "Use the email link for now." });
