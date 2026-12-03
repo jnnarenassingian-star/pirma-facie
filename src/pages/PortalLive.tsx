@@ -188,7 +188,7 @@ function ClientDashboard({ profile }: { profile: Profile }) {
         <TabsContent value="messages" className="mt-6"><Conversation clientId={profile.id} me={profile.id} title="Pirma Facie office" /></TabsContent>
         <TabsContent value="documents" className="mt-6"><ClientDocs profile={profile} rows={docs.rows} reload={docs.reload} /></TabsContent>
         <TabsContent value="payments" className="mt-6">
-          {(appts ?? []).filter((a) => !a.paid && a.amount > 0 && !a.pay_ref && a.status !== "Cancelled").map((a) => (
+          {(appts ?? []).filter((a) => !a.paid && a.amount > 0 && !a.pay_ref && !a.pay_receipt && a.status !== "Cancelled").map((a) => (
             <Card key={a.id} className="mb-4 p-5">
               <div className="mb-4 text-sm text-cream-muted">{a.service_name} on {fmtDate(a.day)} · <span className="font-mono">{a.ref}</span></div>
               <QrPay bookingRef={a.ref} email={profile.email} amount={a.amount} onSent={reload} />
@@ -201,6 +201,16 @@ function ClientDashboard({ profile }: { profile: Profile }) {
   );
 }
 
+function ReceiptButton({ path }: { path: string }) {
+  const open = async () => {
+    const w = window.open("", "_blank");
+    const { data, error } = await sb.storage.from("receipts").createSignedUrl(path, 300);
+    if (error || !data) { w?.close(); toast.error("Couldn't open the receipt"); return; }
+    if (w) w.location.href = data.signedUrl; else location.href = data.signedUrl;
+  };
+  return <Button size="sm" variant="outline" onClick={open}><Receipt />View receipt</Button>;
+}
+
 function Payments({ rows, staff }: { rows: LiveAppt[]; staff?: boolean }) {
   if (!rows.length) return <p className="text-cream-muted">No payments yet.</p>;
   return (
@@ -211,7 +221,7 @@ function Payments({ rows, staff }: { rows: LiveAppt[]; staff?: boolean }) {
           <tr key={a.id} className="border-b border-navy/[0.06] last:border-0">
             <td className="px-5 py-4 text-cream-muted">{fmtDate(a.day)}</td>{staff && <td className="px-5 py-4">{a.client_name}</td>}
             <td className="px-5 py-4">{a.service_name}<div className="font-mono text-xs text-cream-dim">{a.ref}</div></td>
-            <td className="px-5 py-4">{a.paid ? <Badge tone="ok">Paid</Badge> : a.pay_ref ? <Badge tone="info">Ref {a.pay_ref}</Badge> : a.amount ? <Badge tone="wait">{staff ? "Unpaid" : "Due"}</Badge> : <Badge tone="wait">Awaiting quote</Badge>}</td>
+            <td className="px-5 py-4">{a.paid ? <Badge tone="ok">Paid</Badge> : a.pay_receipt ? (staff ? <ReceiptButton path={a.pay_receipt} /> : <Badge tone="info">Receipt sent</Badge>) : a.pay_ref ? <Badge tone="info">Ref {a.pay_ref}</Badge> : a.amount ? <Badge tone="wait">{staff ? "Unpaid" : "Due"}</Badge> : <Badge tone="wait">Awaiting quote</Badge>}</td>
             <td className="px-5 py-4 text-right font-semibold">{a.amount ? peso(a.amount) : "Quote"}</td>
           </tr>))}</tbody>
       </table>
@@ -369,7 +379,7 @@ function StaffDashboard({ profile }: { profile: Profile }) {
               {upcoming.map((a) => (
                 <Card key={a.id} className="grid gap-3 p-5 sm:grid-cols-[1fr_auto] sm:items-center">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{a.service_name}</span><Badge tone={apptTone[a.status]}>{a.status}</Badge>{a.paid && <Badge tone="ok">Paid</Badge>}{!a.paid && a.pay_ref && <Badge tone="info">GCash ref {a.pay_ref}</Badge>}<Badge>{a.mode}</Badge></div>
+                    <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{a.service_name}</span><Badge tone={apptTone[a.status]}>{a.status}</Badge>{a.paid && <Badge tone="ok">Paid</Badge>}{!a.paid && a.pay_receipt && <Badge tone="info">Receipt sent</Badge>}{!a.paid && a.pay_ref && <Badge tone="info">GCash ref {a.pay_ref}</Badge>}<Badge>{a.mode}</Badge></div>
                     <div className="mt-1 text-sm text-cream-muted tnum">{fmtDate(a.day)}, {a.slot} · {a.ref}{a.copies > 1 ? ` · ${a.copies} documents` : ""} · {a.amount ? peso(a.amount) : "quote needed"}</div>
                     <div className="mt-1 break-words text-sm">{a.client_name} · <span className="select-all">{a.client_email}</span> · <span className="select-all tnum">{a.client_phone}</span></div>
                     {a.purpose && <div className="mt-1 text-sm text-cream-muted">For: {a.purpose}</div>}
@@ -377,6 +387,7 @@ function StaffDashboard({ profile }: { profile: Profile }) {
                   <div className="flex flex-wrap gap-2">
                     {a.status === "Pending" && <Button size="sm" variant="pop" onClick={() => setStatus(a, "Confirmed")}>Confirm</Button>}
                     {a.status === "Confirmed" && <Button size="sm" variant="outline" onClick={() => setStatus(a, "Completed")}>Done</Button>}
+                    {!a.paid && a.pay_receipt && <ReceiptButton path={a.pay_receipt} />}
                     {!a.paid && a.amount > 0 && <Button size="sm" variant="outline" onClick={() => markPaid(a)}>Mark paid</Button>}
                     <Button size="sm" variant="ghost" onClick={() => setStatus(a, "Cancelled")}>Cancel</Button>
                   </div>

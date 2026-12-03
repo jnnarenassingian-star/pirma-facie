@@ -13,7 +13,7 @@ export const supabase = url && key
 export const live = !!supabase;
 
 export type Profile = { id: string; email: string; full_name: string | null; phone: string | null; role: "client" | "staff" };
-export type LiveAppt = { id: string; ref: string; client_email: string; client_name: string; client_phone: string; service_name: string; day: string; slot: string; mode: string; copies: number; amount: number; pay_method: string | null; pay_ref?: string | null; paid: boolean; status: "Pending" | "Confirmed" | "Completed" | "Cancelled"; purpose: string | null; created_at: string };
+export type LiveAppt = { id: string; ref: string; client_email: string; client_name: string; client_phone: string; service_name: string; day: string; slot: string; mode: string; copies: number; amount: number; pay_method: string | null; pay_ref?: string | null; pay_receipt?: string | null; paid: boolean; status: "Pending" | "Confirmed" | "Completed" | "Cancelled"; purpose: string | null; created_at: string };
 export type LiveDoc = { id: string; owner_id: string; name: string; path: string; file_type: string | null; size_bytes: number | null; status: "Received" | "In review" | "Ready for signing" | "Notarized"; created_at: string; updated_at: string };
 export type LiveMsg = { id: string; client_id: string; sender_id: string; body: string; read_at: string | null; created_at: string };
 

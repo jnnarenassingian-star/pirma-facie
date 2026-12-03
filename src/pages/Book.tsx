@@ -162,7 +162,7 @@ export default function Book({ param }: { param?: string }) {
                 <div className="grid gap-3">
                   {([
                     supabase
-                      ? { id: "gcash", Icon: Smartphone, t: "GCash or InstaPay QR", d: "After booking, scan our QR with GCash or your bank app, then send us the reference number." }
+                      ? { id: "gcash", Icon: Smartphone, t: "GCash or InstaPay QR", d: "After booking, scan our QR with GCash or your bank app, then upload a screenshot of your receipt." }
                       : { id: "gcash", Icon: Smartphone, t: "GCash", d: "You'll approve the payment in your GCash app." },
                     { id: "card", Icon: CreditCard, t: "Debit or credit card", d: "Visa or Mastercard, through a secure checkout page." },
                     { id: "desk", Icon: Landmark, t: quote ? "Pay after your quote" : "Pay at the office", d: quote ? "We send the price for your deed before the visit. Pay by GCash, card or cash." : "Cash, GCash or card on the day. Your slot is held for 24 hours." },
@@ -316,7 +316,7 @@ function Confirmation({ appt, email, files, bring }: { appt: Appt; email: string
       <Card className="mt-8 text-left">
         <dl className="grid gap-3 text-[15px] sm:grid-cols-2">
           <div><dt className="eyebrow">Reference</dt><dd className="mt-1 font-mono">{appt.id}</dd></div>
-          <div><dt className="eyebrow">Payment</dt><dd className="mt-1">{appt.paid ? `${peso(appt.amount)} paid by ${appt.method}` : qr ? (refSent ? `${peso(appt.amount)} · reference sent, awaiting check` : `${peso(appt.amount)} · pay by QR below`) : appt.amount ? `${peso(appt.amount)} due at the office` : "We'll send your quote before the visit"}</dd></div>
+          <div><dt className="eyebrow">Payment</dt><dd className="mt-1">{appt.paid ? `${peso(appt.amount)} paid by ${appt.method}` : qr ? (refSent ? `${peso(appt.amount)} · receipt sent, awaiting check` : `${peso(appt.amount)} · pay by QR below`) : appt.amount ? `${peso(appt.amount)} due at the office` : "We'll send your quote before the visit"}</dd></div>
           <div className="sm:col-span-2"><dt className="eyebrow">Bring</dt><dd className="mt-1 text-cream-muted">{bring.join(". ")}.{files ? ` We have your ${files} uploaded file${files > 1 ? "s" : ""}.` : ""}</dd></div>
         </dl>
       </Card>

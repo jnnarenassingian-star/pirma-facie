@@ -1,26 +1,30 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { Check, Download } from "lucide-react";
+import { Check, Download, Upload } from "lucide-react";
 import qr from "@/assets/gcash-qr.jpg";
 import { Button } from "@/components/ui/button";
-import { Input, Label } from "@/components/ui/field";
 import { peso } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 
 /** Office GCash / InstaPay QR, with a box for the client's reference number. */
-export function QrPay({ bookingRef, email, amount, sentRef, onSent }: { bookingRef: string; email: string; amount: number; sentRef?: string | null; onSent?: (r: string) => void }) {
-  const [payRef, setPayRef] = useState("");
-  const [sent, setSent] = useState<string | null>(sentRef ?? null);
+export function QrPay({ bookingRef, email, amount, onSent }: { bookingRef: string; email: string; amount: number; onSent?: () => void }) {
+  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!supabase) { setSent(payRef.trim()); return; }
+  const input = useRef<HTMLInputElement>(null);
+  const upload = async (f: File | undefined) => {
+    if (!f) return;
+    if (f.size > 8 * 1024 * 1024) { toast.error("That file is too big", { description: "Please upload a screenshot under 8 MB." }); return; }
+    if (!supabase) { setSent(true); return; }
     setBusy(true);
-    const { error } = await supabase.rpc("submit_payment_ref", { p_ref: bookingRef, p_email: email, p_pay_ref: payRef.trim() });
+    const ext = (f.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const path = `${bookingRef}/${Date.now()}.${ext}`;
+    const up = await supabase.storage.from("receipts").upload(path, f, { contentType: f.type || undefined });
+    const res = up.error ? up : await supabase.rpc("submit_payment_receipt", { p_ref: bookingRef, p_email: email, p_path: path });
     setBusy(false);
-    if (error) { toast.error("Couldn't send the reference number", { description: error.message.replace(/^.*?: /, "") }); return; }
-    setSent(payRef.trim()); onSent?.(payRef.trim());
-    toast.success("Reference number sent", { description: "We'll confirm your payment shortly." });
+    if (input.current) input.current.value = "";
+    if (res.error) { toast.error("Couldn't upload your receipt", { description: res.error.message.replace(/^.*?: /, "") }); return; }
+    setSent(true); onSent?.();
+    toast.success("Receipt received", { description: "We'll confirm your payment shortly." });
   };
   return (
     <div className="grid gap-5 sm:grid-cols-[minmax(0,240px)_1fr] sm:items-start">
@@ -34,15 +38,15 @@ export function QrPay({ bookingRef, email, amount, sentRef, onSent }: { bookingR
         <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-cream-muted">
           <li>Open GCash or your bank app and scan the QR. On a phone, save the QR image and upload it in the app.</li>
           <li>Pay exactly {peso(amount)}. The account name shows as JA***E AI*A A.</li>
-          <li>Type the reference number from your receipt below.</li>
+          <li>Take a screenshot of your receipt and upload it here.</li>
         </ol>
         {sent ? (
-          <p className="mt-4 flex items-start gap-2 rounded-2xl bg-emerald-600/10 p-3 text-sm text-emerald-800"><Check className="mt-0.5 size-4 shrink-0" />Reference <span className="font-mono">{sent}</span> received. We'll check it and mark your booking paid.</p>
+          <p className="mt-4 flex items-start gap-2 rounded-2xl bg-emerald-600/10 p-3 text-sm text-emerald-800"><Check className="mt-0.5 size-4 shrink-0" />Receipt received. We'll check it and mark your booking paid.</p>
         ) : (
-          <form onSubmit={submit} className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
-            <div className="flex-1"><Label htmlFor={`pr-${bookingRef}`}>Reference number</Label><Input id={`pr-${bookingRef}`} inputMode="numeric" autoComplete="off" required minLength={4} maxLength={40} value={payRef} onChange={(e) => setPayRef(e.target.value)} placeholder="e.g. 1234 567 891011" /></div>
-            <Button type="submit" variant="pop" disabled={busy || payRef.trim().length < 4}>{busy ? "Sending…" : "Send"}</Button>
-          </form>
+          <>
+            <input ref={input} type="file" accept="image/*,application/pdf" className="sr-only" id={`rc-${bookingRef}`} onChange={(e) => upload(e.target.files?.[0])} />
+            <Button type="button" variant="pop" size="lg" className="mt-4 w-full sm:w-auto" disabled={busy} onClick={() => input.current?.click()}><Upload />{busy ? "Uploading…" : "Upload receipt"}</Button>
+          </>
         )}
         <p className="mt-3 text-xs text-cream-dim">Prefer to pay in person? You can also pay at the office on the day.</p>
       </div>
