@@ -53,7 +53,7 @@ export default function Book({ param }: { param?: string }) {
       <ol className="mt-6 flex gap-2" aria-label="Booking steps">
         {steps.map((s, i) => (
           <li key={s} className="flex-1">
-            <div className="h-1 overflow-hidden rounded-full bg-white/10"><motion.div className="h-full bg-cream" initial={false} animate={{ width: i <= step ? "100%" : "0%" }} transition={{ duration: 0.25, ease }} /></div>
+            <div className="h-1 overflow-hidden rounded-full bg-navy/10"><motion.div className="h-full bg-navy" initial={false} animate={{ width: i <= step ? "100%" : "0%" }} transition={{ duration: 0.25, ease }} /></div>
             <span className={cn("mt-2 hidden text-xs sm:block", i <= step ? "text-cream" : "text-cream-dim")} aria-current={i === step ? "step" : undefined}>{i + 1}. {s}</span>
           </li>
         ))}
@@ -67,10 +67,10 @@ export default function Book({ param }: { param?: string }) {
                 <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Service">
                   {services.map((s) => (
                     <button key={s.id} role="radio" aria-checked={serviceId === s.id} onClick={() => setServiceId(s.id)}
-                      className={cn("glass rounded-glass p-5 text-left transition-[background-color,border-color] duration-150", serviceId === s.id ? "border-cream/60 bg-white/[0.1]" : "hover:bg-white/[0.06]")}>
+                      className={cn("glass rounded-glass p-5 text-left transition-[background-color,border-color] duration-150", serviceId === s.id ? "border-cream/60 bg-navy/[0.1]" : "hover:bg-navy/[0.06]")}>
                       <div className="flex items-start justify-between gap-3">
                         <div className="font-display text-lg font-bold">{s.name}</div>
-                        <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border", serviceId === s.id ? "border-cream bg-cream text-ink" : "border-white/30")}>{serviceId === s.id && <Check className="size-3.5" />}</span>
+                        <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border", serviceId === s.id ? "border-cream bg-navy text-paper" : "border-navy/30")}>{serviceId === s.id && <Check className="size-3.5" />}</span>
                       </div>
                       <div className="mt-1 text-sm text-cream-muted tnum">{s.minutes} min · {s.from ? "from " : ""}{peso(s.price)}</div>
                       <p className="mt-3 text-sm text-cream-muted">{s.blurb}</p>
@@ -102,13 +102,13 @@ export default function Book({ param }: { param?: string }) {
                   <div className="sm:col-span-2"><Label htmlFor="b-purpose">What is the document for?</Label><Input id="b-purpose" value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} placeholder="e.g. Bank requirement, LTO transfer, visa application" /></div>
                   <div className="sm:col-span-2">
                     <Label htmlFor="b-files">Upload your documents (optional)</Label>
-                    <label htmlFor="b-files" className="flex cursor-pointer flex-col items-center gap-2 rounded-xl2 border border-dashed border-white/20 px-4 py-6 text-center text-sm text-cream-muted transition-colors duration-150 hover:border-white/40 hover:bg-white/[0.03]">
+                    <label htmlFor="b-files" className="flex cursor-pointer flex-col items-center gap-2 rounded-xl2 border border-dashed border-navy/20 px-4 py-6 text-center text-sm text-cream-muted transition-colors duration-150 hover:border-navy/40 hover:bg-navy/[0.03]">
                       <Upload className="size-5" /> Drop PDFs or photos here, or tap to choose. We review them before you arrive.
                       <input id="b-files" type="file" multiple accept=".pdf,image/*,.doc,.docx" className="sr-only" onChange={(e) => setFiles([...files, ...Array.from(e.target.files ?? [])])} />
                     </label>
                     {files.length > 0 && (
                       <ul className="mt-3 space-y-2">{files.map((f, i) => (
-                        <li key={i} className="flex items-center justify-between gap-3 rounded-xl2 bg-white/[0.05] px-3 py-2 text-sm">
+                        <li key={i} className="flex items-center justify-between gap-3 rounded-xl2 bg-navy/[0.05] px-3 py-2 text-sm">
                           <span className="flex min-w-0 items-center gap-2"><FileText className="size-4 shrink-0 text-gold" /><span className="truncate">{f.name}</span></span>
                           <button aria-label={"Remove " + f.name} onClick={() => setFiles(files.filter((_, j) => j !== i))} className="text-cream-muted hover:text-cream"><X className="size-4" /></button>
                         </li>))}</ul>
@@ -129,10 +129,10 @@ export default function Book({ param }: { param?: string }) {
                     { id: "desk", Icon: Landmark, t: "Pay at the desk", d: "Cash, GCash or card on the day. Your slot is held for 24 hours." },
                   ] as const).map(({ id, Icon, t, d }) => (
                     <button key={id} role="radio" aria-checked={pay === id} onClick={() => setPay(id)}
-                      className={cn("glass flex items-center gap-4 rounded-glass p-5 text-left transition-[background-color,border-color] duration-150", pay === id ? "border-cream/60 bg-white/[0.1]" : "hover:bg-white/[0.06]")}>
-                      <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/[0.08]"><Icon className="size-5" /></span>
+                      className={cn("glass flex items-center gap-4 rounded-glass p-5 text-left transition-[background-color,border-color] duration-150", pay === id ? "border-cream/60 bg-navy/[0.1]" : "hover:bg-navy/[0.06]")}>
+                      <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-navy/[0.08]"><Icon className="size-5" /></span>
                       <span className="flex-1"><span className="block font-semibold">{t}</span><span className="block text-sm text-cream-muted">{d}</span></span>
-                      <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border", pay === id ? "border-cream bg-cream text-ink" : "border-white/30")}>{pay === id && <Check className="size-3.5" />}</span>
+                      <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border", pay === id ? "border-cream bg-navy text-paper" : "border-navy/30")}>{pay === id && <Check className="size-3.5" />}</span>
                     </button>
                   ))}
                   <p className="text-sm text-cream-dim">Preview only: no payment is taken. Live GCash and card payments switch on once a payment provider is connected.</p>
@@ -169,7 +169,7 @@ function Summary({ service, minutes, date, time, copies, total, pay }: { service
         {copies !== undefined && <div className="flex justify-between gap-4"><dt className="text-cream-muted">Documents</dt><dd className="tnum">{copies}</dd></div>}
         {pay && <div className="flex justify-between gap-4"><dt className="text-cream-muted">Payment</dt><dd>{{ gcash: "GCash", card: "Card", desk: "At the desk" }[pay]}</dd></div>}
       </dl>
-      <div className="mt-5 flex items-baseline justify-between border-t border-white/10 pt-4">
+      <div className="mt-5 flex items-baseline justify-between border-t border-navy/10 pt-4">
         <span className="text-cream-muted">Total</span>
         <NumberFlow value={total} prefix="₱" locales="en-PH" className="font-display text-3xl font-bold tnum" />
       </div>
@@ -184,8 +184,8 @@ function MobileSummary({ children }: { children: React.ReactNode }) {
       <Drawer.Trigger asChild><Button variant="glass" size="icon" aria-label="Show booking summary"><CalendarDays /></Button></Drawer.Trigger>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-black/50" />
-        <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 rounded-t-[28px] border-t border-white/15 bg-navy-900 px-4 pt-3 outline-none" style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom, 0px))" }}>
-          <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-white/25" />
+        <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 rounded-t-[28px] border-t border-navy/15 bg-paper px-4 pt-3 outline-none" style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom, 0px))" }}>
+          <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-navy/25" />
           <Drawer.Title className="sr-only">Booking summary</Drawer.Title>
           {children}
         </Drawer.Content>
@@ -223,7 +223,7 @@ function DateTime({ date, time, setDate, setTime }: { date: Date | null; time: s
             const sel = date?.toDateString() === d.toDateString();
             return (
               <button key={i} disabled={disabled} onClick={() => setDate(d)} aria-pressed={sel} aria-label={d.toDateString()}
-                className={cn("relative aspect-square rounded-2xl text-[15px] tnum transition-colors duration-150", disabled ? "text-cream-dim/50" : "hover:bg-white/10", sel && "bg-cream font-semibold text-ink hover:bg-cream")}>
+                className={cn("relative aspect-square rounded-2xl text-[15px] tnum transition-colors duration-150", disabled ? "text-cream-dim/50" : "hover:bg-navy/10", sel && "bg-navy font-semibold text-paper hover:bg-navy")}>
                 {d.getDate()}
                 {!disabled && !sel && <span className="absolute bottom-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-gold" />}
               </button>
@@ -238,7 +238,7 @@ function DateTime({ date, time, setDate, setTime }: { date: Date | null; time: s
           <div className="mt-4 grid grid-cols-2 gap-2">
             {slots.map((t) => (
               <button key={t} onClick={() => setTime(t)} aria-pressed={time === t}
-                className={cn("h-11 rounded-full border text-[15px] font-medium tnum transition-colors duration-150", time === t ? "border-cream bg-cream text-ink" : "border-white/15 hover:bg-white/[0.08]")}>{t}</button>
+                className={cn("h-11 rounded-full border text-[15px] font-medium tnum transition-colors duration-150", time === t ? "border-cream bg-navy text-paper" : "border-navy/15 hover:bg-navy/[0.08]")}>{t}</button>
             ))}
           </div>
         )}
@@ -252,7 +252,7 @@ function Confirmation({ appt, files }: { appt: Appt; files: number }) {
   return (
     <div className="container-pf max-w-2xl pt-14 text-center">
       <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 300, damping: 20 }}
-        className="mx-auto grid size-20 place-items-center rounded-full bg-emerald-400/15 text-emerald-300"><Check className="size-9" strokeWidth={2.5} /></motion.div>
+        className="mx-auto grid size-20 place-items-center rounded-full bg-emerald-600/10 text-emerald-700"><Check className="size-9" strokeWidth={2.5} /></motion.div>
       <h1 className="mt-6 text-4xl font-bold sm:text-5xl">You're booked.</h1>
       <p className="mt-3 text-lg text-cream-muted">{appt.service} on {new Date(appt.date).toLocaleDateString("en-PH", { weekday: "long", month: "long", day: "numeric" })} at {appt.time}.</p>
       <Card className="mt-8 text-left">

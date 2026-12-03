@@ -25,7 +25,7 @@ export default function Pricing() {
           <div className="glass inline-flex rounded-full p-1" role="group" aria-label="Billing period">
             {[false, true].map((y) => (
               <button key={String(y)} aria-pressed={yearly === y} onClick={() => setYearly(y)}
-                className={cn("h-9 rounded-full px-4 text-sm font-medium transition-colors duration-150", yearly === y ? "bg-white/[0.12] text-cream" : "text-cream-muted hover:text-cream")}>
+                className={cn("h-9 rounded-full px-4 text-sm font-medium transition-colors duration-150", yearly === y ? "bg-navy/[0.12] text-cream" : "text-cream-muted hover:text-cream")}>
                 {y ? "Billed yearly" : "Billed monthly"}
               </button>
             ))}
@@ -36,7 +36,7 @@ export default function Pricing() {
           {plans.map((p) => {
             const price = yearly ? p.yearly : p.monthly;
             return (
-              <Card key={p.id} className={cn("flex flex-col", p.popular && "border-white/25 bg-white/[0.08]")}>
+              <Card key={p.id} className={cn("flex flex-col", p.popular && "border-navy/25 bg-navy/[0.08]")}>
                 <div className="flex items-center justify-between gap-2"><h2 className="text-xl font-bold">{p.name}</h2>{p.popular && <Badge tone="info">Most chosen</Badge>}</div>
                 <p className="mt-1 text-sm text-cream-muted">{p.note}</p>
                 <div className="mt-6 flex items-baseline gap-1.5 font-display">
@@ -61,10 +61,10 @@ export default function Pricing() {
         <h2 className="mt-2 text-3xl font-bold">Per-visit services</h2>
         <div className="glass mt-6 overflow-x-auto rounded-glass">
           <table className="w-full min-w-[560px] text-left text-[15px]">
-            <thead className="text-cream-muted"><tr className="border-b border-white/10"><th className="px-6 py-4 font-medium">Service</th><th className="px-6 py-4 font-medium">Time</th><th className="px-6 py-4 text-right font-medium">Price</th></tr></thead>
+            <thead className="text-cream-muted"><tr className="border-b border-navy/10"><th className="px-6 py-4 font-medium">Service</th><th className="px-6 py-4 font-medium">Time</th><th className="px-6 py-4 text-right font-medium">Price</th></tr></thead>
             <tbody className="tnum">
               {services.filter((s) => s.id !== "retainer").map((s) => (
-                <tr key={s.id} className="border-b border-white/[0.06] last:border-0">
+                <tr key={s.id} className="border-b border-navy/[0.06] last:border-0">
                   <td className="px-6 py-4"><div className="font-medium">{s.name}</div><div className="text-sm text-cream-muted">{s.category}</div></td>
                   <td className="px-6 py-4 text-cream-muted">{s.minutes} min</td>
                   <td className="px-6 py-4 text-right font-semibold">{s.from && <span className="mr-1 text-xs font-normal text-cream-muted">from</span>}{peso(s.price)}</td>

@@ -14,7 +14,7 @@ export default function App() {
   const Page = { home: Home, services: Services, pricing: Pricing, about: About, book: Book, portal: Portal, blog: Blog }[route];
   return (
     <div className="relative min-h-dvh overflow-x-clip">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-cream focus:px-4 focus:py-2 focus:text-ink">Skip to content</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-navy focus:px-4 focus:py-2 focus:text-paper">Skip to content</a>
       <Nav route={route} />
       <AnimatePresence mode="wait" initial={false}>
         <motion.main id="main" key={route + (param ?? "")}

@@ -19,7 +19,7 @@ export default function About() {
       <PageHead eyebrow="About" title="A small practice that keeps paperwork human." text="Pirma Facie means signature on its face. We help people and small businesses get documents right the first time, with a lawyer who explains each one in plain words." />
       <section className="container-pf mt-12 grid gap-4 md:grid-cols-[1.1fr_.9fr]">
         <Card className="relative overflow-hidden p-8">
-          <Seal className="pointer-events-none absolute -right-16 -top-14 w-64 opacity-25" />
+          <Seal className="pointer-events-none absolute -right-16 -top-14 w-64 opacity-40" />
           <div className="eyebrow">Your notary</div>
           <h2 className="mt-3 text-3xl font-bold">Atty. [Full name]</h2>
           <p className="mt-1 text-cream-muted">Notary public for [City] · Commission No. [—] · Roll of Attorneys No. [—]</p>
@@ -40,7 +40,7 @@ export default function About() {
       <section className="container-pf mt-16 grid gap-4 lg:grid-cols-[.8fr_1.2fr]">
         <Card>
           <div className="eyebrow">Opening hours</div>
-          <ul className="mt-4 divide-y divide-white/10 tnum">
+          <ul className="mt-4 divide-y divide-navy/10 tnum">
             {hours.map((h) => <li key={h.day} className="flex justify-between py-2.5 text-[15px]"><span className="text-cream-muted">{h.day}</span><span>{h.open ? `${h.open} to ${h.close}` : "Closed"}</span></li>)}
           </ul>
           <div className="mt-6 flex gap-2 text-sm text-cream-muted"><MapPin className="size-4 shrink-0" />Office address goes here, City, Metro Manila</div>
@@ -50,9 +50,9 @@ export default function About() {
           <h2 className="mt-2 text-3xl font-bold">When we do what</h2>
           <div className="glass mt-5 overflow-x-auto rounded-glass">
             <table className="w-full min-w-[520px] text-left text-[15px]">
-              <thead className="text-cream-muted"><tr className="border-b border-white/10"><th className="px-5 py-4 font-medium">Time</th><th className="px-5 py-4 font-medium">Mon to Fri</th><th className="px-5 py-4 font-medium">Saturday</th></tr></thead>
+              <thead className="text-cream-muted"><tr className="border-b border-navy/10"><th className="px-5 py-4 font-medium">Time</th><th className="px-5 py-4 font-medium">Mon to Fri</th><th className="px-5 py-4 font-medium">Saturday</th></tr></thead>
               <tbody>{timetable.map((r) => (
-                <tr key={r.block} className="border-b border-white/[0.06] last:border-0"><td className="px-5 py-4 tnum text-cream-muted">{r.block}</td><td className="px-5 py-4">{r.wk}</td><td className="px-5 py-4 text-cream-muted">{r.sat}</td></tr>
+                <tr key={r.block} className="border-b border-navy/[0.06] last:border-0"><td className="px-5 py-4 tnum text-cream-muted">{r.block}</td><td className="px-5 py-4">{r.wk}</td><td className="px-5 py-4 text-cream-muted">{r.sat}</td></tr>
               ))}</tbody>
             </table>
           </div>

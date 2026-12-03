@@ -42,9 +42,9 @@ export function Sprig({ className }: { className?: string }) {
 // Study-sheet style empty state: a plant plate with a specimen label.
 export function EmptyPlate({ title, text, label, children, className }: { title: string; text: string; label: string; children?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("relative flex flex-col items-center overflow-hidden rounded-glass border border-dashed border-white/15 px-6 py-10 text-center", className)}>
+    <div className={cn("relative flex flex-col items-center overflow-hidden rounded-glass border border-dashed border-navy/15 px-6 py-10 text-center", className)}>
       <Seal className="size-24 opacity-90" />
-      <span className="eyebrow mt-3 rounded-md border border-white/15 px-2 py-1">{label}</span>
+      <span className="eyebrow mt-3 rounded-md border border-navy/15 px-2 py-1">{label}</span>
       <h3 className="mt-4 text-xl font-bold">{title}</h3>
       <p className="mt-1 max-w-sm text-sm text-cream-muted">{text}</p>
       {children && <div className="mt-5">{children}</div>}
@@ -84,10 +84,10 @@ export function Seal({ className, spin = false }: { className?: string; spin?: b
     <svg viewBox="0 0 200 200" className={className} aria-hidden="true">
       <defs>
         <linearGradient id="pf-gold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f3d38a" />
-          <stop offset=".45" stopColor="#c99a45" />
-          <stop offset=".7" stopColor="#e8c477" />
-          <stop offset="1" stopColor="#9c7130" />
+          <stop offset="0" stopColor="#e2bb6a" />
+          <stop offset=".45" stopColor="#b8893a" />
+          <stop offset=".7" stopColor="#d4a85a" />
+          <stop offset="1" stopColor="#8c6522" />
         </linearGradient>
         <radialGradient id="pf-face" cx="40%" cy="30%" r="80%">
           <stop offset="0" stopColor="#24375e" />
@@ -111,7 +111,7 @@ export function Seal({ className, spin = false }: { className?: string; spin?: b
         return <circle key={i} cx={100 + Math.cos(a) * 66} cy={100 + Math.sin(a) * 66} r="1.3" fill="none" stroke="url(#pf-gold)" strokeWidth=".7" opacity=".75" />;
       })}
       {/* navy face */}
-      <circle cx="100" cy="100" r="61" fill="url(#pf-face)" stroke="url(#pf-gold)" strokeWidth="1.6" />
+      <circle cx="100" cy="100" r="61" fill="rgba(255,255,255,.35)" stroke="url(#pf-gold)" strokeWidth="1.6" />
       <g transform="translate(0 -8)">
         <Laurel />
         <Laurel flip />

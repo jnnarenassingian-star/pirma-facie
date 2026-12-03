@@ -19,12 +19,12 @@ export function Nav({ route }: { route: Route }) {
       <div className="container-pf">
         <nav className="glass-strong flex items-center justify-between gap-3 rounded-full py-2 pl-3 pr-2" aria-label="Main">
           <a href="#home" className="flex items-center gap-2.5 rounded-full pr-2 font-display text-lg font-extrabold">
-            <Logo className="size-9" /> <span>Pirma <em className="font-normal italic text-[#e7a7ae]">Facie</em></span>
+            <Logo className="size-9" /> <span>Pirma <em className="font-normal italic text-burgundy">Facie</em></span>
           </a>
           <div className="hidden items-center gap-1 md:flex">
             {links.map((l) => (
               <a key={l.r} href={"#" + l.r} aria-current={route === l.r ? "page" : undefined}
-                className={cn("rounded-full px-3.5 py-2 text-sm text-cream-muted transition-colors duration-150 hover:text-cream", route === l.r && "bg-white/10 text-cream")}>
+                className={cn("rounded-full px-3.5 py-2 text-sm text-cream-muted transition-colors duration-150 hover:text-cream", route === l.r && "bg-navy/10 text-cream")}>
                 {l.label}
               </a>
             ))}
@@ -58,7 +58,7 @@ export function TabBar({ route }: { route: Route }) {
           return (
             <a key={r} href={"#" + r} aria-current={active ? "page" : undefined}
               className={cn("flex flex-1 flex-col items-center gap-0.5 rounded-[24px] py-2 text-[11px] font-medium text-cream-muted transition-colors duration-150",
-                active && "bg-white/[0.12] text-cream", r === "book" && !active && "text-coral")}>
+                active && "bg-navy/[0.12] text-cream", r === "book" && !active && "text-burgundy")}>
               <Icon className="size-5" strokeWidth={active ? 2.25 : 1.75} />
               {label}
             </a>
@@ -71,10 +71,10 @@ export function TabBar({ route }: { route: Route }) {
 
 export function Footer() {
   return (
-    <footer className="mt-24 border-t border-white/10 pb-32 pt-12 md:pb-12">
+    <footer className="mt-24 border-t border-navy/10 pb-32 pt-12 md:pb-12">
       <div className="container-pf grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-3">
-          <div className="flex items-center gap-2.5 font-display text-lg font-extrabold"><Logo className="size-9" /> <span>Pirma <em className="font-normal italic text-[#e7a7ae]">Facie</em></span></div>
+          <div className="flex items-center gap-2.5 font-display text-lg font-extrabold"><Logo className="size-9" /> <span>Pirma <em className="font-normal italic text-burgundy">Facie</em></span></div>
           <p className="max-w-xs text-sm text-cream-muted">Legal and notary public services. Book online, pay with GCash or card, and get your papers done in one visit.</p>
         </div>
         <div>

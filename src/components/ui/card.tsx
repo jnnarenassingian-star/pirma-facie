@@ -7,10 +7,10 @@ export const Badge = ({ className, tone = "default", ...p }: React.HTMLAttribute
   <span
     className={cn(
       "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
-      tone === "default" && "bg-white/[0.08] text-cream-muted",
-      tone === "ok" && "bg-emerald-400/15 text-emerald-300",
-      tone === "wait" && "bg-amber-300/15 text-amber-200",
-      tone === "info" && "bg-sky-300/15 text-sky-200",
+      tone === "default" && "bg-navy/[0.08] text-cream-muted",
+      tone === "ok" && "bg-emerald-600/10 text-emerald-700",
+      tone === "wait" && "bg-amber-500/15 text-amber-800",
+      tone === "info" && "bg-sky-500/15 text-sky-800",
       className
     )}
     {...p}

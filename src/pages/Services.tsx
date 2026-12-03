@@ -22,7 +22,7 @@ export default function Services() {
             {cats.map((c) => (
               <button key={c} role="tab" aria-selected={cat === c} onClick={() => setCat(c)}
                 className={cn("relative h-9 shrink-0 rounded-full px-4 text-sm font-medium transition-colors duration-150", cat === c ? "text-cream" : "text-cream-muted hover:text-cream")}>
-                {cat === c && <motion.span layoutId="cat-pill" className="absolute inset-0 rounded-full bg-white/[0.12]" transition={{ duration: 0.22, ease: "easeOut" }} />}
+                {cat === c && <motion.span layoutId="cat-pill" className="absolute inset-0 rounded-full bg-navy/[0.12]" transition={{ duration: 0.22, ease: "easeOut" }} />}
                 <span className="relative">{c}</span>
               </button>
             ))}

@@ -58,10 +58,10 @@ function TiltCard() {
           <div className="font-display text-2xl font-bold">Notarization</div>
           <div className="text-sm text-cream-muted tnum">20 min · from {peso(300)}</div>
         </div>
-        <ul className="mt-4 divide-y divide-white/10">
+        <ul className="mt-4 divide-y divide-navy/10">
           {slots.map((s, i) => (
             <li key={i}>
-              <button onClick={() => go("book", "notarize")} className="flex w-full items-center justify-between py-3 text-left text-[15px] transition-colors duration-150 hover:text-white">
+              <button onClick={() => go("book", "notarize")} className="flex w-full items-center justify-between py-3 text-left text-[15px] transition-colors duration-150 hover:text-navy">
                 <span className="text-cream-muted">{s.date.toLocaleDateString("en-PH", { weekday: "short", day: "numeric", month: "short" })}</span>
                 <span className="font-semibold tnum">{s.time}</span>
               </button>
@@ -81,18 +81,18 @@ export default function Home() {
       {/* Hero */}
       <section className="relative isolate">
         <div aria-hidden className="absolute right-[2%] top-0 -z-10 size-[560px] rounded-full bg-[radial-gradient(circle,rgba(201,154,69,.22),transparent_62%)] blur-md" />
-        <div aria-hidden className="absolute -right-24 top-4 -z-10 w-[520px] max-w-[110vw] opacity-[.14] md:-right-6 md:top-0 md:opacity-40">
+        <div aria-hidden className="absolute -right-24 top-4 -z-10 w-[520px] max-w-[110vw] opacity-[.22] md:-right-6 md:top-0 md:opacity-50">
           <motion.div initial={{ opacity: 0, scale: 0.96, rotate: -8 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ duration: 0.9, ease }}>
-            <Seal className="w-full drop-shadow-[0_0_40px_rgba(201,154,69,.25)]" spin />
+            <Seal className="w-full drop-shadow-[0_0_30px_rgba(201,154,69,.2)]" spin />
           </motion.div>
         </div>
         <div className="container-pf grid items-center gap-10 pb-10 pt-14 md:grid-cols-[1.1fr_.9fr] md:pt-24">
           <div>
             <motion.div {...reveal(0)}>
-              <Badge tone={status.open ? "ok" : "default"} className="glass"><span className={"size-2 rounded-full " + (status.open ? "bg-emerald-400" : "bg-cream-dim")} />{status.label}</Badge>
+              <Badge tone={status.open ? "ok" : "default"} className="glass"><span className={"size-2 rounded-full " + (status.open ? "bg-emerald-600" : "bg-cream-dim")} />{status.label}</Badge>
             </motion.div>
             <motion.h1 {...reveal(1)} className="mt-5 text-[44px] font-bold leading-[1.0] sm:text-6xl lg:text-7xl">
-              Notarized and sorted, <span className="text-coral">without the queue.</span>
+              Notarized and sorted, <span className="text-burgundy">without the queue.</span>
             </motion.h1>
             <motion.p {...reveal(2)} className="mt-5 max-w-xl text-lg text-cream-muted">
               Affidavits, contracts, SPAs and legal advice from a commissioned notary public and lawyer. Pick a time, upload your papers, and pay with GCash or card.
@@ -135,7 +135,7 @@ export default function Home() {
         </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {services.slice(0, 6).map((s) => (
-            <button key={s.id} onClick={() => go("book", s.id)} className="glass group flex flex-col rounded-glass p-6 text-left transition-[transform,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:bg-white/[0.07]">
+            <button key={s.id} onClick={() => go("book", s.id)} className="glass group flex flex-col rounded-glass p-6 text-left transition-[transform,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:bg-navy/[0.07]">
               <div className="flex items-center justify-between gap-2"><Badge>{s.category}</Badge><span className="text-sm text-cream-muted tnum">{s.from ? "from " : ""}{peso(s.price)}</span></div>
               <h3 className="mt-5 text-xl font-bold">{s.name}</h3>
               <p className="mt-2 flex-1 text-sm text-cream-muted">{s.blurb}</p>
@@ -149,7 +149,7 @@ export default function Home() {
       <section className="container-pf mt-20 grid gap-4 lg:grid-cols-[1fr_1fr]">
         <Card>
           <div className="eyebrow">Opening hours</div>
-          <ul className="mt-4 divide-y divide-white/10 tnum">
+          <ul className="mt-4 divide-y divide-navy/10 tnum">
             {hours.map((h, i) => {
               const today = (new Date().getDay() + 6) % 7 === i;
               return (
@@ -186,9 +186,9 @@ export default function Home() {
         </div>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {posts.map((p) => (
-            <a key={p.id} href={"#blog--" + p.id} className="glass group rounded-glass p-6 transition-colors duration-200 hover:bg-white/[0.07]">
+            <a key={p.id} href={"#blog--" + p.id} className="glass group rounded-glass p-6 transition-colors duration-200 hover:bg-navy/[0.07]">
               <div className="flex items-center gap-2 text-xs text-cream-muted tnum"><Badge>{p.tag}</Badge>{new Date(p.date).toLocaleDateString("en-PH", { month: "short", day: "numeric" })} · {p.read} min</div>
-              <h3 className="mt-4 text-lg font-bold leading-snug group-hover:text-white">{p.title}</h3>
+              <h3 className="mt-4 text-lg font-bold leading-snug group-hover:text-navy">{p.title}</h3>
               <p className="mt-2 text-sm text-cream-muted">{p.excerpt}</p>
             </a>
           ))}

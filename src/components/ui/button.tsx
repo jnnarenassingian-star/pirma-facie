@@ -10,9 +10,9 @@ const buttonVariants = cva(
       variant: {
         // Coral is reserved for the one main action on a screen.
         pop: "bg-coral text-ink shadow-[0_10px_30px_-10px_rgba(255,107,87,.7)] hover:bg-coral-soft",
-        glass: "glass text-cream hover:bg-white/10",
-        outline: "border border-white/25 text-cream hover:bg-white/[0.06]",
-        ghost: "text-cream-muted hover:bg-white/[0.06] hover:text-cream",
+        glass: "glass text-cream hover:bg-navy/10",
+        outline: "border border-navy/25 text-cream hover:bg-navy/[0.06]",
+        ghost: "text-cream-muted hover:bg-navy/[0.06] hover:text-cream",
       },
       size: { sm: "h-9 px-4 text-sm", md: "h-11 px-5 text-[15px]", lg: "h-[52px] px-6 text-base", icon: "size-10" },
     },

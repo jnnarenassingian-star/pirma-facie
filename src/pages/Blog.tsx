@@ -26,9 +26,9 @@ export default function Blog({ param }: { param?: string }) {
       <PageHead eyebrow="Blog" title="Guides and office news." text="Plain-language explainers on the documents people ask us about most." />
       <div className="container-pf mt-10 grid gap-4">
         {[...posts].sort((a, b) => b.date.localeCompare(a.date)).map((p) => (
-          <a key={p.id} href={"#blog--" + p.id} className="glass group grid gap-2 rounded-glass p-6 transition-colors duration-200 hover:bg-white/[0.07] sm:grid-cols-[180px_1fr] sm:gap-8">
+          <a key={p.id} href={"#blog--" + p.id} className="glass group grid gap-2 rounded-glass p-6 transition-colors duration-200 hover:bg-navy/[0.07] sm:grid-cols-[180px_1fr] sm:gap-8">
             <div className="text-sm text-cream-muted tnum">{fmt(p.date)}<div className="mt-2"><Badge>{p.tag}</Badge></div></div>
-            <div><h2 className="text-2xl font-bold group-hover:text-white">{p.title}</h2><p className="mt-2 text-cream-muted">{p.excerpt}</p></div>
+            <div><h2 className="text-2xl font-bold group-hover:text-navy">{p.title}</h2><p className="mt-2 text-cream-muted">{p.excerpt}</p></div>
           </a>
         ))}
       </div>

@@ -2,7 +2,7 @@ import * as A from "@radix-ui/react-accordion";
 import { Plus } from "lucide-react";
 export function FaqList({ items }: { items: { q: string; a: string }[] }) {
   return (
-    <A.Root type="single" collapsible className="divide-y divide-white/10 rounded-glass glass">
+    <A.Root type="single" collapsible className="divide-y divide-navy/10 rounded-glass glass">
       {items.map((it, i) => (
         <A.Item key={i} value={"q" + i}>
           <A.Header>
