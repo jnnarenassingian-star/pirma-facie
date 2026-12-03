@@ -2,7 +2,7 @@ import { CalendarCheck, Home, LayoutGrid, Tag, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/art";
 import { go, type Route } from "@/lib/router";
-import { hours } from "@/lib/data";
+import { hours, hoursLabel, office } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 const links: { r: Route; label: string }[] = [
@@ -79,15 +79,15 @@ export function Footer() {
         </div>
         <div>
           <div className="eyebrow mb-3">Visit</div>
-          <p className="text-sm leading-relaxed text-cream-muted">Office address goes here<br />City, Metro Manila</p>
-          <p className="mt-3 select-all text-sm">hello@pirmafacie.ph</p>
-          <p className="select-all text-sm tnum">+63 900 000 0000</p>
+          <p className="text-sm leading-relaxed text-cream-muted">{office.address}</p>
+          <p className="mt-3 select-all break-all text-sm">{office.email}</p>
+          <p className="select-all text-sm tnum">{office.phone}</p>
         </div>
         <div>
           <div className="eyebrow mb-3">Hours</div>
           <ul className="space-y-1 text-sm tnum">
             {hours.map((h) => (
-              <li key={h.day} className="flex justify-between gap-4 text-cream-muted"><span>{h.day.slice(0, 3)}</span><span>{h.open ? `${h.open} to ${h.close}` : "Closed"}</span></li>
+              <li key={h.day} className="flex justify-between gap-4 text-cream-muted"><span>{h.day.slice(0, 3)}</span><span>{hoursLabel(h)}</span></li>
             ))}
           </ul>
         </div>

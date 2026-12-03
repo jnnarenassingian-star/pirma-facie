@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, 
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { Input, Label, Select, Textarea } from "@/components/ui/field";
-import { services, slotsFor, type Appt } from "@/lib/data";
+import { lengthLabel, priceLabel, refundPolicy, services, slotsFor, type Appt } from "@/lib/data";
 import { go } from "@/lib/router";
 import { cn, load, peso, save } from "@/lib/utils";
 
@@ -26,23 +26,27 @@ export default function Book({ param }: { param?: string }) {
   const [pay, setPay] = useState<Pay>("gcash");
   const [done, setDone] = useState<Appt | null>(null);
   const [form, setForm] = useState({ name: "", email: "", phone: "", idType: "PhilSys ID", purpose: "", notes: "", agree: false });
+  const [mode, setMode] = useState<"In person" | "Online">("In person");
+  const [agreeRefund, setAgreeRefund] = useState(false);
 
   const service = services.find((s) => s.id === serviceId)!;
-  const extra = service.id === "notarize" ? (copies - 1) * 150 : 0;
-  const total = service.price + extra;
+  const perDoc = service.unit === "per document";
+  const quote = service.price === null;
+  const total = quote ? 0 : (service.price ?? 0) * (perDoc ? copies : 1);
+  const payMethod: Pay = quote ? "desk" : pay;
   const canNext = [true, !!(date && time), !!(form.name && /\S+@\S+\.\S+/.test(form.email) && form.phone && form.agree), true][step];
 
   const move = (d: number) => { setDir(d); setStep((s) => Math.max(0, Math.min(3, s + d))); };
   const confirm = () => {
-    const appt: Appt = { id: "PF-" + Math.floor(2500 + Math.random() * 400), service: service.name, date: date!.toISOString().slice(0, 10), time: time!, status: pay === "desk" ? "Pending" : "Confirmed", paid: pay !== "desk", amount: total, method: pay === "gcash" ? "GCash" : pay === "card" ? "Card" : undefined };
+    const appt: Appt = { id: "PF-" + Math.floor(2500 + Math.random() * 400), service: service.name, date: date!.toISOString().slice(0, 10), time: time!, status: payMethod === "desk" ? "Pending" : "Confirmed", paid: payMethod !== "desk", amount: total, method: payMethod === "gcash" ? "GCash" : payMethod === "card" ? "Card" : undefined };
     save("appts", [appt, ...load<Appt[]>("appts", [])]);
     setDone(appt);
     toast.success("Booking confirmed", { description: `${service.name} on ${date!.toLocaleDateString("en-PH", { weekday: "long", month: "short", day: "numeric" })} at ${time}` });
   };
 
-  if (done) return <Confirmation appt={done} files={files.length} />;
+  if (done) return <Confirmation appt={done} files={files.length} bring={service.bring} />;
 
-  const summary = <Summary service={service.name} minutes={service.minutes} date={date} time={time} copies={service.id === "notarize" ? copies : undefined} total={total} pay={step === 3 ? pay : undefined} />;
+  const summary = <Summary service={service.name} length={lengthLabel(service)} date={date} time={time} copies={perDoc ? copies : undefined} total={total} quote={quote} mode={service.modes ? mode : undefined} pay={step === 3 ? payMethod : undefined} />;
 
   return (
     <div className="container-pf pt-10 sm:pt-14">
@@ -72,7 +76,7 @@ export default function Book({ param }: { param?: string }) {
                         <div className="font-display text-lg font-bold">{s.name}</div>
                         <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border", serviceId === s.id ? "border-cream bg-navy text-paper" : "border-navy/30")}>{serviceId === s.id && <Check className="size-3.5" />}</span>
                       </div>
-                      <div className="mt-1 text-sm text-cream-muted tnum">{s.minutes} min · {s.from ? "from " : ""}{peso(s.price)}</div>
+                      <div className="mt-1 text-sm text-cream-muted tnum">{lengthLabel(s)} · {priceLabel(s)}{s.unit && s.price !== null ? ` ${s.unit}` : ""}</div>
                       <p className="mt-3 text-sm text-cream-muted">{s.blurb}</p>
                     </button>
                   ))}
@@ -88,14 +92,27 @@ export default function Book({ param }: { param?: string }) {
                     <Select id="b-id" value={form.idType} onChange={(e) => setForm({ ...form, idType: e.target.value })}>
                       {["PhilSys ID", "Passport", "Driver's license", "UMID", "PRC ID", "Postal ID", "Other government ID"].map((x) => <option key={x}>{x}</option>)}
                     </Select></div>
-                  {service.id === "notarize" && (
+                  {perDoc && (
                     <div className="sm:col-span-2">
                       <Label>Number of documents</Label>
                       <div className="flex items-center gap-3">
                         <Button variant="glass" size="icon" aria-label="Fewer documents" onClick={() => setCopies((c) => Math.max(1, c - 1))}>−</Button>
                         <NumberFlow value={copies} className="w-8 text-center font-display text-2xl font-bold tnum" />
                         <Button variant="glass" size="icon" aria-label="More documents" onClick={() => setCopies((c) => Math.min(20, c + 1))}>+</Button>
-                        <span className="text-sm text-cream-muted">{peso(150)} for each extra document</span>
+                        <span className="text-sm text-cream-muted">{peso(service.price ?? 0)} per document. Bring at least 4 copies of each.</span>
+                      </div>
+                    </div>
+                  )}
+                  {service.modes && (
+                    <div className="sm:col-span-2">
+                      <Label>How would you like to meet?</Label>
+                      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Meeting type">
+                        {service.modes.map((m) => (
+                          <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
+                            className={cn("h-11 rounded-full border px-5 text-[15px] font-medium transition-colors duration-150", mode === m ? "border-cream bg-navy text-paper" : "border-navy/15 hover:bg-navy/[0.06]")}>
+                            {m === "Online" ? "Online, video call" : "In person, Pasig City"}
+                          </button>
+                        ))}
                       </div>
                     </div>
                   )}
@@ -126,15 +143,23 @@ export default function Book({ param }: { param?: string }) {
                   {([
                     { id: "gcash", Icon: Smartphone, t: "GCash", d: "You'll approve the payment in your GCash app." },
                     { id: "card", Icon: CreditCard, t: "Debit or credit card", d: "Visa or Mastercard, through a secure checkout page." },
-                    { id: "desk", Icon: Landmark, t: "Pay at the desk", d: "Cash, GCash or card on the day. Your slot is held for 24 hours." },
-                  ] as const).map(({ id, Icon, t, d }) => (
-                    <button key={id} role="radio" aria-checked={pay === id} onClick={() => setPay(id)}
-                      className={cn("glass flex items-center gap-4 rounded-glass p-5 text-left transition-[background-color,border-color] duration-150", pay === id ? "border-cream/60 bg-navy/[0.1]" : "hover:bg-navy/[0.06]")}>
+                    { id: "desk", Icon: Landmark, t: quote ? "Pay after your quote" : "Pay at the office", d: quote ? "We send the price for your deed before the visit. Pay by GCash, card or cash." : "Cash, GCash or card on the day. Your slot is held for 24 hours." },
+                  ] as const).filter((o) => !quote || o.id === "desk").map(({ id, Icon, t, d }) => (
+                    <button key={id} role="radio" aria-checked={payMethod === id} onClick={() => setPay(id)}
+                      className={cn("glass flex items-center gap-4 rounded-glass p-5 text-left transition-[background-color,border-color] duration-150", payMethod === id ? "border-cream/60 bg-navy/[0.1]" : "hover:bg-navy/[0.06]")}>
                       <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-navy/[0.08]"><Icon className="size-5" /></span>
                       <span className="flex-1"><span className="block font-semibold">{t}</span><span className="block text-sm text-cream-muted">{d}</span></span>
-                      <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border", pay === id ? "border-cream bg-navy text-paper" : "border-navy/30")}>{pay === id && <Check className="size-3.5" />}</span>
+                      <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border", payMethod === id ? "border-cream bg-navy text-paper" : "border-navy/30")}>{payMethod === id && <Check className="size-3.5" />}</span>
                     </button>
                   ))}
+                  <div className="glass rounded-glass p-5">
+                    <div className="eyebrow">Rescheduling and refunds</div>
+                    <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-cream-muted">{refundPolicy.map((r) => <li key={r}>{r}</li>)}</ul>
+                    <label className="mt-4 flex items-start gap-3 text-sm">
+                      <input type="checkbox" checked={agreeRefund} onChange={(e) => setAgreeRefund(e.target.checked)} className="mt-0.5 size-4 accent-[#6b1f2e]" />
+                      I have read the rescheduling and refund policy.
+                    </label>
+                  </div>
                   <p className="text-sm text-cream-dim">Preview only: no payment is taken. Live GCash and card payments switch on once a payment provider is connected.</p>
                 </div>
               )}
@@ -147,7 +172,7 @@ export default function Book({ param }: { param?: string }) {
               <div className="lg:hidden"><MobileSummary>{summary}</MobileSummary></div>
               {step < 3
                 ? <Button variant="pop" size="lg" disabled={!canNext} onClick={() => move(1)}>Continue <ArrowRight /></Button>
-                : <Button variant="pop" size="lg" onClick={confirm}>{pay === "desk" ? "Reserve slot" : `Pay ${peso(total)}`}</Button>}
+                : <Button variant="pop" size="lg" disabled={!agreeRefund} onClick={confirm}>{quote ? "Request appointment" : payMethod === "desk" ? "Reserve slot" : `Pay ${peso(total)}`}</Button>}
             </div>
           </div>
           {step === 2 && !canNext && <p className="mt-2 text-right text-sm text-cream-dim">Fill in your name, email and mobile number, and tick the box to continue.</p>}
@@ -158,20 +183,21 @@ export default function Book({ param }: { param?: string }) {
   );
 }
 
-function Summary({ service, minutes, date, time, copies, total, pay }: { service: string; minutes: number; date: Date | null; time: string | null; copies?: number; total: number; pay?: Pay }) {
+function Summary({ service, length, date, time, copies, total, quote, mode, pay }: { service: string; length: string; date: Date | null; time: string | null; copies?: number; total: number; quote?: boolean; mode?: string; pay?: Pay }) {
   return (
     <Card className="p-5">
       <div className="eyebrow">Your booking</div>
       <dl className="mt-4 space-y-3 text-[15px]">
         <div className="flex justify-between gap-4"><dt className="text-cream-muted">Service</dt><dd className="text-right font-medium">{service}</dd></div>
-        <div className="flex justify-between gap-4"><dt className="text-cream-muted">Length</dt><dd className="tnum">{minutes} min</dd></div>
+        <div className="flex justify-between gap-4"><dt className="text-cream-muted">Length</dt><dd className="tnum">{length}</dd></div>
+        {mode && <div className="flex justify-between gap-4"><dt className="text-cream-muted">Where</dt><dd>{mode === "Online" ? "Online, video call" : "In person, Pasig City"}</dd></div>}
         <div className="flex justify-between gap-4"><dt className="text-cream-muted">When</dt><dd className="text-right tnum">{date ? `${date.toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric" })}${time ? `, ${time}` : ""}` : "Not chosen yet"}</dd></div>
         {copies !== undefined && <div className="flex justify-between gap-4"><dt className="text-cream-muted">Documents</dt><dd className="tnum">{copies}</dd></div>}
-        {pay && <div className="flex justify-between gap-4"><dt className="text-cream-muted">Payment</dt><dd>{{ gcash: "GCash", card: "Card", desk: "At the desk" }[pay]}</dd></div>}
+        {pay && <div className="flex justify-between gap-4"><dt className="text-cream-muted">Payment</dt><dd>{{ gcash: "GCash", card: "Card", desk: quote ? "After your quote" : "At the office" }[pay]}</dd></div>}
       </dl>
       <div className="mt-5 flex items-baseline justify-between border-t border-navy/10 pt-4">
         <span className="text-cream-muted">Total</span>
-        <NumberFlow value={total} prefix="₱" locales="en-PH" className="font-display text-3xl font-bold tnum" />
+        {quote ? <span className="font-display text-xl font-bold">Quote to follow</span> : <NumberFlow value={total} prefix="₱" locales="en-PH" className="font-display text-3xl font-bold tnum" />}
       </div>
     </Card>
   );
@@ -230,7 +256,7 @@ function DateTime({ date, time, setDate, setTime }: { date: Date | null; time: s
             );
           })}
         </div>
-        <p className="mt-3 text-xs text-cream-dim">Dots mark days with open slots. Closed on Sundays.</p>
+        <p className="mt-3 text-xs text-cream-dim">Dots mark days with open slots. Saturdays by appointment. Closed on Sundays and the day before, of and after holidays.</p>
       </Card>
       <Card className="p-5">
         <div className="eyebrow">{date ? date.toLocaleDateString("en-PH", { weekday: "long", month: "long", day: "numeric" }) : "Times"}</div>
@@ -248,7 +274,7 @@ function DateTime({ date, time, setDate, setTime }: { date: Date | null; time: s
   );
 }
 
-function Confirmation({ appt, files }: { appt: Appt; files: number }) {
+function Confirmation({ appt, files, bring }: { appt: Appt; files: number; bring: string[] }) {
   return (
     <div className="container-pf max-w-2xl pt-14 text-center">
       <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 300, damping: 20 }}
@@ -258,8 +284,8 @@ function Confirmation({ appt, files }: { appt: Appt; files: number }) {
       <Card className="mt-8 text-left">
         <dl className="grid gap-3 text-[15px] sm:grid-cols-2">
           <div><dt className="eyebrow">Reference</dt><dd className="mt-1 font-mono">{appt.id}</dd></div>
-          <div><dt className="eyebrow">Payment</dt><dd className="mt-1">{appt.paid ? `${peso(appt.amount)} paid by ${appt.method}` : `${peso(appt.amount)} due at the desk`}</dd></div>
-          <div className="sm:col-span-2"><dt className="eyebrow">Bring</dt><dd className="mt-1 text-cream-muted">Your original government ID and the unsigned document{files ? `. We have your ${files} uploaded file${files > 1 ? "s" : ""}.` : "."}</dd></div>
+          <div><dt className="eyebrow">Payment</dt><dd className="mt-1">{appt.paid ? `${peso(appt.amount)} paid by ${appt.method}` : appt.amount ? `${peso(appt.amount)} due at the office` : "We'll send your quote before the visit"}</dd></div>
+          <div className="sm:col-span-2"><dt className="eyebrow">Bring</dt><dd className="mt-1 text-cream-muted">{bring.join(". ")}.{files ? ` We have your ${files} uploaded file${files > 1 ? "s" : ""}.` : ""}</dd></div>
         </dl>
       </Card>
       <div className="mt-8 flex flex-wrap justify-center gap-3">

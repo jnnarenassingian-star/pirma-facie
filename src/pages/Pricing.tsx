@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { FaqList } from "@/components/ui/accordion";
 import { PageHead } from "@/components/layout";
-import { faqs, services } from "@/lib/data";
+import { faqs, lengthLabel, priceLabel, services } from "@/lib/data";
 import { go } from "@/lib/router";
-import { cn, peso } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 const plans = [
   { id: "walkin", name: "Pay per visit", monthly: 0, yearly: 0, note: "No plan needed", features: ["Book any service online", "Pay with GCash, card or cash", "Documents kept in your portal", "Free rescheduling"] },
@@ -66,14 +66,14 @@ export default function Pricing() {
               {services.filter((s) => s.id !== "retainer").map((s) => (
                 <tr key={s.id} className="border-b border-navy/[0.06] last:border-0">
                   <td className="px-6 py-4"><div className="font-medium">{s.name}</div><div className="text-sm text-cream-muted">{s.category}</div></td>
-                  <td className="px-6 py-4 text-cream-muted">{s.minutes} min</td>
-                  <td className="px-6 py-4 text-right font-semibold">{s.from && <span className="mr-1 text-xs font-normal text-cream-muted">from</span>}{peso(s.price)}</td>
+                  <td className="px-6 py-4 text-cream-muted">{lengthLabel(s)}</td>
+                  <td className="px-6 py-4 text-right font-semibold">{priceLabel(s)}{s.unit && <div className="text-xs font-normal text-cream-muted">{s.unit}</div>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-sm text-cream-dim">Notarial fees for documents with a stated value, such as deeds of sale, follow the court-approved schedule and are confirmed before you pay.</p>
+        <p className="mt-3 text-sm text-cream-dim">The price of a deed of absolute sale depends on the property and its value. Book a slot or message us and we will send you a quote before you pay.</p>
       </section>
 
       <section className="container-pf mt-16 grid gap-8 lg:grid-cols-[.8fr_1.2fr]">

@@ -7,7 +7,7 @@ import { Badge, Card } from "@/components/ui/card";
 import { FaqList } from "@/components/ui/accordion";
 import { Input, Label, Select, Textarea } from "@/components/ui/field";
 import { Seal } from "@/components/art";
-import { faqs, hours, posts, services, slotsFor } from "@/lib/data";
+import { faqs, hours, hoursLabel, office, posts, priceLabel, services, slotsFor } from "@/lib/data";
 import { go } from "@/lib/router";
 import { peso } from "@/lib/utils";
 
@@ -16,7 +16,7 @@ const reveal = (i: number) => ({ initial: { opacity: 0, y: 14 }, animate: { opac
 
 function openNow(d = new Date()) {
   const h = hours[(d.getDay() + 6) % 7];
-  if (!h.open) return { open: false, label: "Closed today" };
+  if (!h.open) return { open: false, label: h.day === "Saturday" ? "Saturdays by appointment" : "Closed today" };
   const toMin = (s: string) => { const [t, ap] = s.split(" "); const [hh, mm] = t.split(":").map(Number); return ((hh % 12) + (ap === "PM" ? 12 : 0)) * 60 + mm; };
   const now = d.getHours() * 60 + d.getMinutes();
   return now >= toMin(h.open) && now < toMin(h.close) ? { open: true, label: `Open now · until ${h.close}` } : { open: false, label: `Today ${h.open} to ${h.close}` };
@@ -56,7 +56,7 @@ function TiltCard() {
         <div className="eyebrow">Next open slots</div>
         <div className="mt-1.5 flex items-baseline justify-between gap-3">
           <div className="font-display text-2xl font-bold">Notarization</div>
-          <div className="text-sm text-cream-muted tnum">20 min · from {peso(300)}</div>
+          <div className="text-sm text-cream-muted tnum">30 min · {peso(300)}</div>
         </div>
         <ul className="mt-4 divide-y divide-navy/10">
           {slots.map((s, i) => (
@@ -68,7 +68,7 @@ function TiltCard() {
             </li>
           ))}
         </ul>
-        <div className="mt-4 flex items-center gap-2 text-xs text-cream-muted"><ShieldCheck className="size-4 text-gold" /> Free to reschedule up to 2 hours before</div>
+        <div className="mt-4 flex items-center gap-2 text-xs text-cream-muted"><ShieldCheck className="size-4 text-gold" /> Free to reschedule up to 24 hours before</div>
       </motion.div>
     </div>
   );
@@ -136,7 +136,7 @@ export default function Home() {
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {services.slice(0, 6).map((s) => (
             <button key={s.id} onClick={() => go("book", s.id)} className="glass group flex flex-col rounded-glass p-6 text-left transition-[transform,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:bg-navy/[0.07]">
-              <div className="flex items-center justify-between gap-2"><Badge>{s.category}</Badge><span className="text-sm text-cream-muted tnum">{s.from ? "from " : ""}{peso(s.price)}</span></div>
+              <div className="flex items-center justify-between gap-2"><Badge>{s.category}</Badge><span className="text-sm text-cream-muted tnum">{priceLabel(s)}</span></div>
               <h3 className="mt-5 text-xl font-bold">{s.name}</h3>
               <p className="mt-2 flex-1 text-sm text-cream-muted">{s.blurb}</p>
               <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-cream">Book this <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" /></span>
@@ -155,7 +155,7 @@ export default function Home() {
               return (
                 <li key={h.day} className="flex justify-between py-2.5 text-[15px]">
                   <span className={today ? "font-semibold" : "text-cream-muted"}>{h.day}{today && <span className="ml-2 text-xs text-gold">Today</span>}</span>
-                  <span className={today ? "font-semibold" : "text-cream-muted"}>{h.open ? `${h.open} to ${h.close}` : "Closed"}</span>
+                  <span className={today ? "font-semibold" : "text-cream-muted"}>{hoursLabel(h)}</span>
                 </li>
               );
             })}
@@ -209,8 +209,8 @@ export function ContactSection() {
           <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Not sure what you need?</h2>
           <p className="mt-3 text-cream-muted">Tell us what the document is for. We reply within one working day and point you to the right service.</p>
           <dl className="mt-6 space-y-2 text-sm">
-            <div><dt className="eyebrow">Email</dt><dd className="select-all">hello@pirmafacie.ph</dd></div>
-            <div><dt className="eyebrow">Phone and Viber</dt><dd className="select-all tnum">+63 900 000 0000</dd></div>
+            <div><dt className="eyebrow">Email</dt><dd className="select-all">{office.email}</dd></div>
+            <div><dt className="eyebrow">Phone and Viber</dt><dd className="select-all tnum">{office.phone}</dd></div>
           </dl>
         </div>
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); (e.target as HTMLFormElement).reset(); toast.success("Message sent", { description: "We'll reply within one working day." }); }}>

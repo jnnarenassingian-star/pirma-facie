@@ -1,32 +1,39 @@
 // Sample content. Replace prices, hours and names with the practice's real details before launch.
 export type Service = {
   id: string; name: string; category: "Notarial" | "Drafting" | "Advice" | "Business";
-  price: number; from?: boolean; minutes: number; blurb: string; bring: string[];
+  price: number | null; unit?: string; minutes: number; minLabel?: string; blurb: string; bring: string[]; modes?: ("In person" | "Online")[];
 };
 
 export const services: Service[] = [
-  { id: "notarize", name: "Notarization", category: "Notarial", price: 300, from: true, minutes: 20,
-    blurb: "Acknowledgment or jurat for affidavits, contracts and other documents you already have.",
-    bring: ["The unsigned document, with copies", "One current government ID with photo and signature"] },
-  { id: "affidavit", name: "Affidavit drafting", category: "Drafting", price: 800, minutes: 30,
-    blurb: "Affidavit of loss, of discrepancy, of support, joint affidavits and more, drafted and notarized.",
-    bring: ["Details of what the affidavit should state", "Supporting papers, if any", "Government ID"] },
-  { id: "spa", name: "Special power of attorney", category: "Drafting", price: 1200, minutes: 30,
-    blurb: "Let someone act for you on a specific transaction: a bank, a sale, a government office.",
-    bring: ["Name and ID details of your attorney-in-fact", "What they may do for you", "Government ID"] },
-  { id: "deed", name: "Deed of absolute sale", category: "Drafting", price: 2500, from: true, minutes: 45,
-    blurb: "For vehicles and real property. We draft, check the title details, and notarize.",
-    bring: ["Title or OR/CR copy", "IDs of buyer and seller", "Agreed price and terms"] },
-  { id: "review", name: "Contract review", category: "Advice", price: 3000, from: true, minutes: 60,
-    blurb: "A lawyer reads your lease, employment or supplier contract and marks what to change.",
-    bring: ["The contract, uploaded before the visit", "Your questions"] },
-  { id: "consult", name: "Legal consultation", category: "Advice", price: 1500, minutes: 60,
-    blurb: "One hour with a lawyer, in person or by video, on family, property, labor or business matters.",
-    bring: ["A short summary of your concern", "Any related documents"] },
-  { id: "retainer", name: "Business retainer", category: "Business", price: 8000, minutes: 30,
+  { id: "notarize", name: "Notarization", category: "Notarial", price: 300, unit: "per document", minutes: 30,
+    blurb: "Notarization of affidavits, special powers of attorney and contracts of lease you already have.",
+    bring: ["At least 4 copies of the document, unsigned", "A valid government ID"] },
+  { id: "draft", name: "Drafting and notarization", category: "Drafting", price: 600, unit: "per document", minutes: 60,
+    blurb: "We draft your affidavit, SPA or contract of lease, then notarize it in the same visit.",
+    bring: ["At least 4 copies once the draft is final (we can print for you)", "A valid government ID", "The details the document should state"] },
+  { id: "deed", name: "Deed of absolute sale", category: "Drafting", price: null, minutes: 60,
+    blurb: "For vehicles and real property. We draft it, check the registration details, and notarize.",
+    bring: ["Registration documents of the property (title, OR/CR or tax declaration)", "A valid government ID of each party", "At least 4 copies of the documents"] },
+  { id: "review", name: "Document review", category: "Advice", price: 3000, minutes: 180, minLabel: "min. 3 hrs",
+    blurb: "A lawyer reads your contract or legal papers and explains what to change before you sign.",
+    bring: ["All relevant documents, uploaded before your visit"], modes: ["In person", "Online"] },
+  { id: "consult", name: "Legal consultation", category: "Advice", price: 1500, unit: "per hour", minutes: 60, minLabel: "min. 1 hr",
+    blurb: "Talk to a lawyer about family, property, labor or business matters, in person or by video call.",
+    bring: ["Relevant documents, if any"], modes: ["In person", "Online"] },
+  { id: "retainer", name: "Business retainer", category: "Business", price: 8000, unit: "per month", minutes: 30,
     blurb: "Monthly notarization allowance, contract templates and priority slots for small businesses.",
     bring: ["Business registration (DTI or SEC)", "Authorized signatory's ID"] },
 ];
+
+export const priceLabel = (s: Service) => (s.price === null ? "Ask for a quote" : "₱" + s.price.toLocaleString("en-PH"));
+export const lengthLabel = (s: Service) => s.minLabel ?? (s.minutes >= 60 ? `${s.minutes / 60} hr` : `${s.minutes} min`);
+
+export const office = {
+  attorney: "Atty. Janine Aira D. Arenas-Singian",
+  address: "Pasig City, Metro Manila",
+  email: "jnnarenas.singian@gmail.com",
+  phone: "0917 169 1254",
+};
 
 export const hours = [
   { day: "Monday", open: "9:00 AM", close: "6:00 PM" },
@@ -34,23 +41,39 @@ export const hours = [
   { day: "Wednesday", open: "9:00 AM", close: "6:00 PM" },
   { day: "Thursday", open: "9:00 AM", close: "6:00 PM" },
   { day: "Friday", open: "9:00 AM", close: "6:00 PM" },
-  { day: "Saturday", open: "9:00 AM", close: "1:00 PM" },
+  { day: "Saturday", open: "", close: "", note: "By appointment" },
   { day: "Sunday", open: "", close: "" },
+];
+export const hoursLabel = (h: (typeof hours)[number]) => (h.open ? `${h.open} to ${h.close}` : (h as { note?: string }).note ?? "Closed");
+
+// Closed the day before, the day of, and the day after each holiday.
+const holidays = ["2026-12-08", "2026-12-25", "2026-12-30", "2027-01-01", "2027-02-25", "2027-03-25", "2027-03-26", "2027-04-09", "2027-05-01", "2027-06-12"];
+const closedDays = new Set(holidays.flatMap((h) => [-1, 0, 1].map((o) => { const d = new Date(h + "T00:00:00"); d.setDate(d.getDate() + o); return d.toDateString(); })));
+export const isHolidayClosure = (d: Date) => closedDays.has(d.toDateString());
+
+export const refundPolicy = [
+  "Reschedule or cancel at least 24 hours before your appointment: free, with a full refund if you paid online.",
+  "Less than 24 hours before, or if you don't show up: 50% of the fee is kept as a cancellation fee and the rest is refunded.",
+  "Drafting and review work that we have already started or sent to you is not refunded.",
+  "If we need to cancel or move your appointment, you get a full refund or a free new slot, whichever you prefer.",
+  "Refunds go back to your GCash or card within 7 business days.",
 ];
 
 export const faqs = [
   { q: "Do I need to come in person to get a document notarized?",
     a: "Yes. Under the Rules on Notarial Practice, every signer must appear in person before the notary. Booking online saves your slot and lets us review your papers first, so the visit is quick." },
-  { q: "What ID should I bring?",
-    a: "One current government-issued ID with your photo and signature, such as a passport, driver's license, UMID, PhilSys ID or PRC ID. Bring the original, not a photocopy." },
+  { q: "What should I bring?",
+    a: "At least 4 copies of your document, left unsigned, and one valid government-issued ID with your photo and signature, such as a passport, driver's license, UMID, PhilSys ID or PRC ID. Bring the original ID, not a photocopy." },
   { q: "Can I pay online?",
-    a: "Yes. You can pay with GCash or a debit or credit card when you book, or pay at the desk on the day." },
+    a: "Yes. You can pay with GCash or a debit or credit card when you book, or pay at the office on the day." },
   { q: "Should I sign the document before I arrive?",
     a: "No. Leave it unsigned. You sign in front of the notary during your appointment." },
   { q: "Can I reschedule or cancel?",
-    a: "Yes, from the client portal, up to 2 hours before your slot. Online payments for cancelled bookings are refunded in full." },
+    a: "Yes, from the client portal, at least 24 hours before your appointment, with a full refund if you paid online. Changes made later than that, or missed appointments, keep 50% of the fee. Refunds reach your GCash or card within 7 business days." },
+  { q: "Can I have a consultation online?",
+    a: "Yes. Consultations and document reviews can be in person in Pasig City or by video call. Choose when you book." },
   { q: "How long does it take?",
-    a: "Most notarizations take about 20 minutes. Drafted documents are usually ready the same day if you send details when you book." },
+    a: "A notarization takes about 30 minutes. Drafting and notarization, and deeds of absolute sale, take about an hour. Document reviews take at least 3 hours." },
 ];
 
 export const posts = [
@@ -65,8 +88,8 @@ export const posts = [
       "It must name the person, describe exactly what they may do, and be signed by you before a notary, or before a consular officer if you are abroad.",
       "A general instruction like 'to transact on my behalf' is often refused. Be specific about the bank, the property or the office."] },
   { id: "holiday-hours", title: "Holiday hours for December 2026", date: "2026-12-01", read: 1, tag: "News",
-    excerpt: "We close on December 24, 25, 30 and 31, and January 1. Book early for year-end deadlines.",
-    body: ["We are closed on December 24, 25, 30 and 31, and on January 1. Regular hours resume on January 2.",
+    excerpt: "We close the day before, the day of and the day after each holiday. Book early for year-end deadlines.",
+    body: ["We close the day before, the day of and the day after each holiday. This December we are closed on December 7 to 9, December 24 to 26, and December 29 to January 2. Regular hours resume on January 4.",
       "Slots fill up quickly before the holidays. Book online to reserve yours."] },
 ];
 
@@ -75,7 +98,7 @@ export type Doc = { id: string; name: string; type: string; status: "Received" |
 export type Msg = { id: string; from: "client" | "office"; text: string; at: string };
 
 export const sampleAppts: Appt[] = [
-  { id: "PF-2412", service: "Special power of attorney", date: "2026-12-09", time: "10:30 AM", status: "Confirmed", paid: true, amount: 1200, method: "GCash" },
+  { id: "PF-2412", service: "Drafting and notarization", date: "2026-12-10", time: "10:30 AM", status: "Confirmed", paid: true, amount: 600, method: "GCash" },
   { id: "PF-2398", service: "Notarization", date: "2026-11-18", time: "2:00 PM", status: "Completed", paid: true, amount: 300, method: "Card" },
 ];
 export const sampleDocs: Doc[] = [
@@ -92,8 +115,8 @@ export const sampleMsgs: Msg[] = [
 
 export const slotsFor = (d: Date) => {
   const day = d.getDay();
-  if (day === 0) return [];
-  const base = day === 6 ? ["9:00 AM", "9:30 AM", "10:15 AM", "11:00 AM", "11:45 AM", "12:30 PM"]
+  if (day === 0 || isHolidayClosure(d)) return [];
+  const base = day === 6 ? ["9:00 AM", "10:00 AM", "11:00 AM", "1:00 PM", "2:00 PM"]
     : ["9:00 AM", "9:30 AM", "10:30 AM", "11:15 AM", "1:30 PM", "2:00 PM", "3:00 PM", "3:45 PM", "4:30 PM", "5:15 PM"];
   // Deterministic "already booked" pattern so the calendar looks lived-in.
   return base.filter((_, i) => (d.getDate() + i) % 4 !== 0);

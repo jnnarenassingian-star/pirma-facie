@@ -86,7 +86,7 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
             </div>
             <div><div className="eyebrow">Next appointment</div><div className="text-lg font-semibold">{next.service}</div><div className="text-sm text-cream-muted tnum">{new Date(next.date).toLocaleDateString("en-PH", { weekday: "long" })}, {next.time} · Ref {next.id}</div></div>
           </div>
-          <div className="flex gap-2"><Button variant="outline" onClick={() => toast("Reschedule", { description: "Pick a new time in the booking page. Your payment carries over." })}>Reschedule</Button></div>
+          <div className="flex gap-2"><Button variant="outline" onClick={() => toast("Reschedule", { description: "You can move your booking up to 24 hours before it starts. Your payment carries over." })}>Reschedule</Button></div>
         </Card>
       ) : null}
 
@@ -127,8 +127,8 @@ function Dashboard({ user, onSignOut }: { user: User; onSignOut: () => void }) {
               <tbody className="tnum">{appts.map((a) => (
                 <tr key={a.id + "p"} className="border-b border-navy/[0.06] last:border-0">
                   <td className="px-5 py-4 text-cream-muted">{fmtDate(a.date)}</td><td className="px-5 py-4">{a.service}<div className="font-mono text-xs text-cream-dim">{a.id}</div></td>
-                  <td className="px-5 py-4">{a.paid ? <Badge tone="ok">{a.method}</Badge> : <Badge tone="wait">Due at desk</Badge>}</td>
-                  <td className="px-5 py-4 text-right font-semibold">{peso(a.amount)}</td>
+                  <td className="px-5 py-4">{a.paid ? <Badge tone="ok">{a.method}</Badge> : <Badge tone="wait">{a.amount ? "Due at office" : "Awaiting quote"}</Badge>}</td>
+                  <td className="px-5 py-4 text-right font-semibold">{a.amount ? peso(a.amount) : "Quote"}</td>
                 </tr>))}</tbody>
             </table>
           </div>

@@ -2,15 +2,15 @@ import { MapPin, Scale, ShieldCheck, Stamp } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { PageHead } from "@/components/layout";
 import { Seal } from "@/components/art";
-import { hours } from "@/lib/data";
+import { hours, hoursLabel, office } from "@/lib/data";
 import { ContactSection } from "./Home";
 
 // Weekly timetable: what the office is doing when.
 const timetable = [
-  { block: "9:00 AM to 12:00 PM", wk: "Notarization and walk-ins", sat: "Notarization only" },
-  { block: "12:00 PM to 1:00 PM", wk: "Lunch break, portal messages answered", sat: "Notarization only" },
-  { block: "1:00 PM to 4:00 PM", wk: "Consultations and contract reviews", sat: "Closed" },
-  { block: "4:00 PM to 6:00 PM", wk: "Notarization and document pickup", sat: "Closed" },
+  { block: "9:00 AM to 12:00 PM", wk: "Notarization, drafting and deeds of sale", sat: "By appointment" },
+  { block: "12:00 PM to 1:00 PM", wk: "Lunch break, portal messages answered", sat: "By appointment" },
+  { block: "1:00 PM to 4:00 PM", wk: "Consultations and document reviews, in person or online", sat: "By appointment" },
+  { block: "4:00 PM to 6:00 PM", wk: "Notarization and document pickup", sat: "By appointment" },
 ];
 
 export default function About() {
@@ -19,16 +19,16 @@ export default function About() {
       <PageHead eyebrow="About" title="A small practice that keeps paperwork human." text="Pirma Facie means signature on its face. We help people and small businesses get documents right the first time, with a lawyer who explains each one in plain words." />
       <section className="container-pf mt-12 grid gap-4 md:grid-cols-[1.1fr_.9fr]">
         <Card className="relative overflow-hidden p-8">
-          <Seal className="pointer-events-none absolute -right-16 -top-14 w-64 opacity-40" />
+          <Seal className="pointer-events-none absolute -right-24 -top-24 w-56 opacity-30" />
           <div className="eyebrow">Your notary</div>
-          <h2 className="mt-3 text-3xl font-bold">Atty. [Full name]</h2>
-          <p className="mt-1 text-cream-muted">Notary public for [City] · Commission No. [—] · Roll of Attorneys No. [—]</p>
-          <p className="mt-5 max-w-prose text-cream-muted">Add a short story here: where you studied, how long you have practised, and the kind of clients you love helping. Clients book faster when they know who they will meet.</p>
-          <p className="mt-6 text-xs text-cream-dim">Placeholder details. Replace with the attorney's real commission and roll numbers.</p>
+          <h2 className="mt-3 text-3xl font-bold">{office.attorney}</h2>
+          <p className="mt-1 text-cream-muted">Lawyer and notary public · Pasig City</p>
+          <p className="mt-5 max-w-prose text-cream-muted">Atty. Arenas-Singian helps individuals, families and small businesses with notarization, document drafting, deeds of sale and legal advice, explained in plain words before anything is signed.</p>
+          <p className="mt-4 text-sm text-cream-muted">Consultations in person in Pasig City or online by video call.</p>
         </Card>
         <div className="grid gap-4">
           {[
-            { Icon: Stamp, t: "Commissioned notary", d: "Every act is entered in the notarial register and sealed in person." },
+            { Icon: Stamp, t: "Commissioned notary", d: "Every notarial act is entered in the notarial register and sealed in person." },
             { Icon: Scale, t: "Lawyer on site", d: "Ask questions before you sign. Advice is part of the visit." },
             { Icon: ShieldCheck, t: "Private by design", d: "Your files are kept in your portal, and only you and our staff can see them." },
           ].map(({ Icon, t, d }) => (
@@ -41,9 +41,9 @@ export default function About() {
         <Card>
           <div className="eyebrow">Opening hours</div>
           <ul className="mt-4 divide-y divide-navy/10 tnum">
-            {hours.map((h) => <li key={h.day} className="flex justify-between py-2.5 text-[15px]"><span className="text-cream-muted">{h.day}</span><span>{h.open ? `${h.open} to ${h.close}` : "Closed"}</span></li>)}
+            {hours.map((h) => <li key={h.day} className="flex justify-between py-2.5 text-[15px]"><span className="text-cream-muted">{h.day}</span><span>{hoursLabel(h)}</span></li>)}
           </ul>
-          <div className="mt-6 flex gap-2 text-sm text-cream-muted"><MapPin className="size-4 shrink-0" />Office address goes here, City, Metro Manila</div>
+          <div className="mt-6 flex gap-2 text-sm text-cream-muted"><MapPin className="size-4 shrink-0" />{office.address}</div>
         </Card>
         <div className="min-w-0">
           <div className="eyebrow">Weekly schedule</div>
