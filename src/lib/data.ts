@@ -33,6 +33,8 @@ export const office = {
   address: "Pasig City, Metro Manila",
   email: "jnnarenas.singian@gmail.com",
   phone: "0917 169 1254",
+  viber: "viber://chat?number=%2B639171691254",
+  messenger: "", // e.g. "https://m.me/YourPageName" once the Facebook Page name is known
 };
 
 export const hours = [

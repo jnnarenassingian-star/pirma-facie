@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 @layer base {
-  :root { color-scheme: light; --r: 26px; }
+  :root { color-scheme: light; --r: 26px; --tabbar: 76px; }
+  @media (min-width: 768px) { :root { --tabbar: 0px; } }
   html { -webkit-text-size-adjust: 100%; background: #faf6ed; }
   body {
     @apply text-cream font-sans antialiased;

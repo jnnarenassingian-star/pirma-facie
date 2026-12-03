@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useRoute } from "@/lib/router";
 import { Footer, Nav, TabBar } from "@/components/layout";
+import { ChatButtons } from "@/components/chat-buttons";
 import Home from "@/pages/Home";
 import Services from "@/pages/Services";
 import Pricing from "@/pages/Pricing";
@@ -25,6 +26,7 @@ export default function App() {
       </AnimatePresence>
       <Footer />
       <TabBar route={route} />
+      {route !== "portal" && route !== "book" && <ChatButtons />}
     </div>
   );
 }
