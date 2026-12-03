@@ -53,7 +53,6 @@ export const isHolidayClosure = (d: Date) => closedDays.has(d.toDateString());
 
 export const refundPolicy = [
   "Reschedule or cancel at least 24 hours before your appointment: free, with a full refund if you paid online.",
-  "Less than 24 hours before, or if you don't show up: 50% of the fee is kept as a cancellation fee and the rest is refunded.",
   "Drafting and review work that we have already started or sent to you is not refunded.",
   "If we need to cancel or move your appointment, you get a full refund or a free new slot, whichever you prefer.",
   "Refunds go back to your GCash or card within 7 business days.",
@@ -69,7 +68,7 @@ export const faqs = [
   { q: "Should I sign the document before I arrive?",
     a: "No. Leave it unsigned. You sign in front of the notary during your appointment." },
   { q: "Can I reschedule or cancel?",
-    a: "Yes, from the client portal, at least 24 hours before your appointment, with a full refund if you paid online. Changes made later than that, or missed appointments, keep 50% of the fee. Refunds reach your GCash or card within 7 business days." },
+    a: "Yes, from the client portal, at least 24 hours before your appointment, with a full refund if you paid online. Refunds reach your GCash or card within 7 business days." },
   { q: "Can I have a consultation online?",
     a: "Yes. Consultations and document reviews can be in person in Pasig City or by video call. Choose when you book." },
   { q: "How long does it take?",
