@@ -21,6 +21,8 @@ export function useSession() {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [ready, setReady] = useState(!supabase);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
@@ -34,9 +36,13 @@ export function useSession() {
   }, []);
   useEffect(() => {
     if (!supabase || !session) { setProfile(null); return; }
-    supabase.from("profiles").select("*").eq("id", session.user.id).single().then(({ data }) => setProfile(data as Profile | null));
-  }, [session]);
-  return { session, profile, ready };
+    setProfileError(null);
+    supabase.from("profiles").select("*").eq("id", session.user.id).maybeSingle().then(({ data, error }) => {
+      if (error || !data) setProfileError(error?.message ?? "Your account record wasn't found.");
+      setProfile(data as Profile | null);
+    });
+  }, [session, attempt]);
+  return { session, profile, ready, profileError, retry: () => setAttempt((n) => n + 1) };
 }
 
 export const redirectTo = () => location.origin + "/";

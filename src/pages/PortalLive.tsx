@@ -19,9 +19,22 @@ const docTone = { Received: "default", "In review": "wait", "Ready for signing":
 const docStatuses = ["Received", "In review", "Ready for signing", "Notarized"] as const;
 
 export default function PortalLive() {
-  const { session, profile, ready } = useSession();
+  const { session, profile, ready, profileError, retry } = useSession();
   if (!ready) return <div className="container-pf py-24 text-center text-cream-muted">Loading…</div>;
   if (!session) return <SignIn />;
+  if (!profile && profileError) return (
+    <div className="container-pf grid min-h-[60vh] place-items-center py-14">
+      <Card className="w-full max-w-md p-8 text-center">
+        <h1 className="text-2xl font-bold">We couldn't load your account.</h1>
+        <p className="mt-2 text-sm text-cream-muted">Please try again in a moment. If it keeps happening, message the office.</p>
+        <p className="mt-3 text-xs text-cream-dim">{profileError}</p>
+        <div className="mt-6 flex justify-center gap-3">
+          <Button variant="pop" onClick={retry}>Try again</Button>
+          <Button variant="glass" onClick={() => sb.auth.signOut()}><LogOut />Sign out</Button>
+        </div>
+      </Card>
+    </div>
+  );
   if (!profile) return <div className="container-pf py-24 text-center text-cream-muted">Setting up your account…</div>;
   return profile.role === "staff" ? <StaffDashboard profile={profile} /> : <ClientDashboard profile={profile} />;
 }
