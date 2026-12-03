@@ -7,6 +7,7 @@ import { Badge, Card } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyPlate, Seal } from "@/components/art";
+import { QrPay } from "@/components/qr-pay";
 import { go } from "@/lib/router";
 import { cn, peso, ymd } from "@/lib/utils";
 import { authLinkError, redirectTo, supabase, useSession, type LiveAppt, type LiveDoc, type LiveMsg, type Profile } from "@/lib/supabase";
@@ -186,7 +187,15 @@ function ClientDashboard({ profile }: { profile: Profile }) {
         </TabsContent>
         <TabsContent value="messages" className="mt-6"><Conversation clientId={profile.id} me={profile.id} title="Pirma Facie office" /></TabsContent>
         <TabsContent value="documents" className="mt-6"><ClientDocs profile={profile} rows={docs.rows} reload={docs.reload} /></TabsContent>
-        <TabsContent value="payments" className="mt-6"><Payments rows={appts ?? []} /></TabsContent>
+        <TabsContent value="payments" className="mt-6">
+          {(appts ?? []).filter((a) => !a.paid && a.amount > 0 && !a.pay_ref && a.status !== "Cancelled").map((a) => (
+            <Card key={a.id} className="mb-4 p-5">
+              <div className="mb-4 text-sm text-cream-muted">{a.service_name} on {fmtDate(a.day)} · <span className="font-mono">{a.ref}</span></div>
+              <QrPay bookingRef={a.ref} email={profile.email} amount={a.amount} onSent={reload} />
+            </Card>
+          ))}
+          <Payments rows={appts ?? []} />
+        </TabsContent>
       </Tabs>
     </div>
   );
@@ -202,7 +211,7 @@ function Payments({ rows, staff }: { rows: LiveAppt[]; staff?: boolean }) {
           <tr key={a.id} className="border-b border-navy/[0.06] last:border-0">
             <td className="px-5 py-4 text-cream-muted">{fmtDate(a.day)}</td>{staff && <td className="px-5 py-4">{a.client_name}</td>}
             <td className="px-5 py-4">{a.service_name}<div className="font-mono text-xs text-cream-dim">{a.ref}</div></td>
-            <td className="px-5 py-4">{a.paid ? <Badge tone="ok">Paid</Badge> : a.amount ? <Badge tone="wait">Due at office</Badge> : <Badge tone="wait">Awaiting quote</Badge>}</td>
+            <td className="px-5 py-4">{a.paid ? <Badge tone="ok">Paid</Badge> : a.pay_ref ? <Badge tone="info">Ref {a.pay_ref}</Badge> : a.amount ? <Badge tone="wait">{staff ? "Unpaid" : "Due"}</Badge> : <Badge tone="wait">Awaiting quote</Badge>}</td>
             <td className="px-5 py-4 text-right font-semibold">{a.amount ? peso(a.amount) : "Quote"}</td>
           </tr>))}</tbody>
       </table>
@@ -360,7 +369,7 @@ function StaffDashboard({ profile }: { profile: Profile }) {
               {upcoming.map((a) => (
                 <Card key={a.id} className="grid gap-3 p-5 sm:grid-cols-[1fr_auto] sm:items-center">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{a.service_name}</span><Badge tone={apptTone[a.status]}>{a.status}</Badge>{a.paid && <Badge tone="ok">Paid</Badge>}<Badge>{a.mode}</Badge></div>
+                    <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{a.service_name}</span><Badge tone={apptTone[a.status]}>{a.status}</Badge>{a.paid && <Badge tone="ok">Paid</Badge>}{!a.paid && a.pay_ref && <Badge tone="info">GCash ref {a.pay_ref}</Badge>}<Badge>{a.mode}</Badge></div>
                     <div className="mt-1 text-sm text-cream-muted tnum">{fmtDate(a.day)}, {a.slot} · {a.ref}{a.copies > 1 ? ` · ${a.copies} documents` : ""} · {a.amount ? peso(a.amount) : "quote needed"}</div>
                     <div className="mt-1 break-words text-sm">{a.client_name} · <span className="select-all">{a.client_email}</span> · <span className="select-all tnum">{a.client_phone}</span></div>
                     {a.purpose && <div className="mt-1 text-sm text-cream-muted">For: {a.purpose}</div>}

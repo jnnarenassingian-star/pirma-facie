@@ -11,6 +11,7 @@ import { lengthLabel, priceLabel, refundPolicy, services, slotsFor, type Appt } 
 import { go } from "@/lib/router";
 import { cn, load, peso, save } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
+import { QrPay } from "@/components/qr-pay";
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -36,7 +37,7 @@ export default function Book({ param }: { param?: string }) {
   const perDoc = service.unit === "per document";
   const quote = service.price === null;
   const total = quote ? 0 : (service.price ?? 0) * (perDoc ? copies : 1);
-  const payMethod: Pay = quote || supabase ? "desk" : pay;
+  const payMethod: Pay = quote ? "desk" : supabase && pay === "card" ? "gcash" : pay;
   const canNext = [true, !!(date && time), !!(form.name && /\S+@\S+\.\S+/.test(form.email) && form.phone && form.agree), true][step];
 
   const move = (d: number) => { setDir(d); setStep((s) => Math.max(0, Math.min(3, s + d))); };
@@ -53,7 +54,7 @@ export default function Book({ param }: { param?: string }) {
       setSaving(false);
       if (error || !data?.[0]) { toast.error("Booking not saved", { description: error?.message.replace(/^.*?: /, "") ?? "Please try again." }); return; }
       const r = data[0] as { ref: string; amount: number; status: Appt["status"] };
-      setDone({ id: r.ref, service: service.name, date: day, time: time!, status: r.status, paid: false, amount: r.amount });
+      setDone({ id: r.ref, service: service.name, date: day, time: time!, status: r.status, paid: false, amount: r.amount, method: payMethod === "gcash" && r.amount > 0 ? "qr" : undefined });
       toast.success("Booking received", { description: when });
       return;
     }
@@ -63,7 +64,7 @@ export default function Book({ param }: { param?: string }) {
     toast.success("Booking confirmed", { description: when });
   };
 
-  if (done) return <Confirmation appt={done} files={files.length} bring={service.bring} />;
+  if (done) return <Confirmation appt={done} email={form.email} files={files.length} bring={service.bring} />;
 
   const summary = <Summary service={service.name} length={lengthLabel(service)} date={date} time={time} copies={perDoc ? copies : undefined} total={total} quote={quote} mode={service.modes ? mode : undefined} pay={step === 3 ? payMethod : undefined} />;
 
@@ -160,11 +161,13 @@ export default function Book({ param }: { param?: string }) {
               {step === 3 && (
                 <div className="grid gap-3">
                   {([
-                    { id: "gcash", Icon: Smartphone, t: "GCash", d: "You'll approve the payment in your GCash app." },
+                    supabase
+                      ? { id: "gcash", Icon: Smartphone, t: "GCash or InstaPay QR", d: "After booking, scan our QR with GCash or your bank app, then send us the reference number." }
+                      : { id: "gcash", Icon: Smartphone, t: "GCash", d: "You'll approve the payment in your GCash app." },
                     { id: "card", Icon: CreditCard, t: "Debit or credit card", d: "Visa or Mastercard, through a secure checkout page." },
                     { id: "desk", Icon: Landmark, t: quote ? "Pay after your quote" : "Pay at the office", d: quote ? "We send the price for your deed before the visit. Pay by GCash, card or cash." : "Cash, GCash or card on the day. Your slot is held for 24 hours." },
-                  ] as const).filter((o) => !(quote || supabase) || o.id === "desk").map(({ id, Icon, t, d }) => (
-                    <button key={id} role="radio" aria-checked={payMethod === id} onClick={() => setPay(id)}
+                  ] as const).filter((o) => (quote ? o.id === "desk" : !(supabase && o.id === "card"))).map(({ id, Icon, t, d }) => (
+                    <button key={id} role="radio" aria-checked={payMethod === id} onClick={() => setPay(id as Pay)}
                       className={cn("glass flex items-center gap-4 rounded-glass p-5 text-left transition-[background-color,border-color] duration-150", payMethod === id ? "border-cream/60 bg-navy/[0.1]" : "hover:bg-navy/[0.06]")}>
                       <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-navy/[0.08]"><Icon className="size-5" /></span>
                       <span className="flex-1"><span className="block font-semibold">{t}</span><span className="block text-sm text-cream-muted">{d}</span></span>
@@ -179,7 +182,7 @@ export default function Book({ param }: { param?: string }) {
                       I have read the rescheduling and refund policy.
                     </label>
                   </div>
-                  <p className="text-sm text-cream-dim">{supabase ? "Online payment with GCash and card is coming soon. For now, pay at the office on the day." : "Preview only: no payment is taken. Live GCash and card payments switch on once a payment provider is connected."}</p>
+                  <p className="text-sm text-cream-dim">{supabase ? "Card payments are coming soon. GCash, InstaPay and cash are accepted." : "Preview only: no payment is taken. Live GCash and card payments switch on once a payment provider is connected."}</p>
                 </div>
               )}
             </motion.div>
@@ -191,7 +194,7 @@ export default function Book({ param }: { param?: string }) {
               <div className="lg:hidden"><MobileSummary>{summary}</MobileSummary></div>
               {step < 3
                 ? <Button variant="pop" size="lg" disabled={!canNext} onClick={() => move(1)}>Continue <ArrowRight /></Button>
-                : <Button variant="pop" size="lg" disabled={!agreeRefund || saving} onClick={confirm}>{quote ? "Request appointment" : payMethod === "desk" ? "Reserve slot" : `Pay ${peso(total)}`}</Button>}
+                : <Button variant="pop" size="lg" disabled={!agreeRefund || saving} onClick={confirm}>{quote ? "Request appointment" : payMethod === "desk" ? "Reserve slot" : supabase ? "Book and pay by QR" : `Pay ${peso(total)}`}</Button>}
             </div>
           </div>
           {step === 2 && !canNext && <p className="mt-2 text-right text-sm text-cream-dim">Fill in your name, email and mobile number, and tick the box to continue.</p>}
@@ -301,7 +304,9 @@ function DateTime({ date, time, setDate, setTime }: { date: Date | null; time: s
   );
 }
 
-function Confirmation({ appt, files, bring }: { appt: Appt; files: number; bring: string[] }) {
+function Confirmation({ appt, email, files, bring }: { appt: Appt; email: string; files: number; bring: string[] }) {
+  const [refSent, setRefSent] = useState(false);
+  const qr = appt.method === "qr" && appt.amount > 0 && !appt.paid;
   return (
     <div className="container-pf max-w-2xl pt-14 text-center">
       <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 300, damping: 20 }}
@@ -311,10 +316,11 @@ function Confirmation({ appt, files, bring }: { appt: Appt; files: number; bring
       <Card className="mt-8 text-left">
         <dl className="grid gap-3 text-[15px] sm:grid-cols-2">
           <div><dt className="eyebrow">Reference</dt><dd className="mt-1 font-mono">{appt.id}</dd></div>
-          <div><dt className="eyebrow">Payment</dt><dd className="mt-1">{appt.paid ? `${peso(appt.amount)} paid by ${appt.method}` : appt.amount ? `${peso(appt.amount)} due at the office` : "We'll send your quote before the visit"}</dd></div>
+          <div><dt className="eyebrow">Payment</dt><dd className="mt-1">{appt.paid ? `${peso(appt.amount)} paid by ${appt.method}` : qr ? (refSent ? `${peso(appt.amount)} · reference sent, awaiting check` : `${peso(appt.amount)} · pay by QR below`) : appt.amount ? `${peso(appt.amount)} due at the office` : "We'll send your quote before the visit"}</dd></div>
           <div className="sm:col-span-2"><dt className="eyebrow">Bring</dt><dd className="mt-1 text-cream-muted">{bring.join(". ")}.{files ? ` We have your ${files} uploaded file${files > 1 ? "s" : ""}.` : ""}</dd></div>
         </dl>
       </Card>
+      {qr && <Card className="mt-4"><QrPay bookingRef={appt.id} email={email} amount={appt.amount} onSent={() => setRefSent(true)} /></Card>}
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Button variant="pop" size="lg" onClick={() => go("portal")}>Go to client portal</Button>
         <Button variant="outline" size="lg" onClick={() => go("home")}>Back to home</Button>
