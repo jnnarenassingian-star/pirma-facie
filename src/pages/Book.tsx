@@ -12,6 +12,7 @@ import { go } from "@/lib/router";
 import { cn, load, peso, save } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { QrPay } from "@/components/qr-pay";
+import { defaults as tplDefaults, templateById, templates } from "@/lib/affidavits";
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -33,6 +34,8 @@ export default function Book({ param }: { param?: string }) {
   const [form, setForm] = useState({ name: "", email: "", phone: "", idType: "PhilSys ID", purpose: "", notes: "", agree: false });
   const [docTypesSel, setDocTypesSel] = useState<string[]>([]);
   const [otherDoc, setOtherDoc] = useState("");
+  const [tplId, setTplId] = useState<string>("");
+  const [tplValues, setTplValues] = useState<Record<string, string>>({});
   const [signersInPh, setSignersInPh] = useState<"yes" | "no" | null>(null);
   const [mode, setMode] = useState<"In person" | "Online">("In person");
   const [agreeRefund, setAgreeRefund] = useState(false);
@@ -64,6 +67,11 @@ export default function Book({ param }: { param?: string }) {
       setSaving(false);
       if (error || !data?.[0]) { toast.error("Booking not saved", { description: error?.message.replace(/^.*?: /, "") ?? "Please try again." }); return; }
       const r = data[0] as { ref: string; amount: number; status: Appt["status"] };
+      if (service.id === "draft" && tplId) {
+        const vals = { ...tplValues, name: tplValues.name?.trim() || form.name };
+        const dr = await supabase.rpc("submit_booking_draft", { p_ref: r.ref, p_email: form.email, p_template: tplId, p_values: vals });
+        if (dr.error) toast.error("Your affidavit details weren't saved", { description: "Your booking is saved. Please send the details in Messages or Viber." });
+      }
       if (files.length) {
         setSaving(true);
         let failed = 0;
@@ -164,6 +172,33 @@ export default function Book({ param }: { param?: string }) {
                         ))}
                       </div>
                       {signersInPh === "no" && <p className="mt-3 rounded-2xl bg-amber-500/10 p-3 text-sm text-amber-900">Every signatory has to appear in person before the notary. We'll contact you before your visit to talk about the options for anyone who is abroad. Please list their names and where they are in the notes below.</p>}
+                    </div>
+                  )}
+                  {service.id === "draft" && supabase && (
+                    <div className="sm:col-span-2">
+                      <Label htmlFor="b-tpl">Is it one of these affidavits?</Label>
+                      <p className="-mt-1 mb-2 text-sm text-cream-dim">If it is, answer a few questions so we can prepare the draft before you arrive.</p>
+                      <Select id="b-tpl" value={tplId} onChange={(e) => { const id = e.target.value; setTplId(id); if (id) setTplValues((v) => ({ ...tplDefaults(templateById(id)), name: form.name, ...v })); }}>
+                        <option value="">No, it's a different document</option>
+                        {templates.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                      </Select>
+                      {tplId && (
+                        <div className="mt-4 grid gap-4 rounded-2xl bg-navy/[0.04] p-4 sm:grid-cols-2">
+                          <p className="text-sm text-cream-muted sm:col-span-2">Fill in what you can. Leave anything you're unsure of blank and we'll ask you. We'll check the draft and show it to you before you sign.</p>
+                          {templateById(tplId).fields.map((f) => (
+                            <div key={f.key} className={f.long || f.key.startsWith("address") || f.key === "item" || f.key === "purpose" ? "sm:col-span-2" : ""}>
+                              <Label htmlFor={`bt-${f.key}`}>{f.label}</Label>
+                              {f.options ? (
+                                <Select id={`bt-${f.key}`} value={tplValues[f.key] ?? f.options[0]} onChange={(e) => setTplValues({ ...tplValues, [f.key]: e.target.value })}>{f.options.map((o) => <option key={o}>{o}</option>)}</Select>
+                              ) : f.long ? (
+                                <Textarea id={`bt-${f.key}`} value={tplValues[f.key] ?? ""} placeholder={f.placeholder} onChange={(e) => setTplValues({ ...tplValues, [f.key]: e.target.value })} className="min-h-[90px]" />
+                              ) : (
+                                <Input id={`bt-${f.key}`} value={tplValues[f.key] ?? ""} placeholder={f.placeholder} onChange={(e) => setTplValues({ ...tplValues, [f.key]: e.target.value })} />
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                   {perDoc && (

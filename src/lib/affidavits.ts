@@ -22,7 +22,7 @@ const person = (n = ""): Field[] => [
   { key: `civil${n}`, label: "Civil status", options: civil },
   { key: `address${n}`, label: "Address", placeholder: "123 Sample St., Brgy. Kapitolyo, Pasig City" },
 ];
-const pronoun: Field = { key: "his", label: "Pronoun", options: ["his", "her"] };
+const pronoun: Field = { key: "his", label: "Refer to the affiant as", options: ["his", "her"] };
 
 export const templates: Template[] = [
   {
