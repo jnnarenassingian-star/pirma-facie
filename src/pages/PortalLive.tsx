@@ -382,7 +382,7 @@ function StaffDashboard({ profile }: { profile: Profile }) {
                     <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{a.service_name}</span><Badge tone={apptTone[a.status]}>{a.status}</Badge>{a.paid && <Badge tone="ok">Paid</Badge>}{!a.paid && a.pay_receipt && <Badge tone="info">Receipt sent</Badge>}{!a.paid && a.pay_ref && <Badge tone="info">GCash ref {a.pay_ref}</Badge>}<Badge>{a.mode}</Badge></div>
                     <div className="mt-1 text-sm text-cream-muted tnum">{fmtDate(a.day)}, {a.slot} · {a.ref}{a.copies > 1 ? ` · ${a.copies} documents` : ""} · {a.amount ? peso(a.amount) : "quote needed"}</div>
                     <div className="mt-1 break-words text-sm">{a.client_name} · <span className="select-all">{a.client_email}</span> · <span className="select-all tnum">{a.client_phone}</span></div>
-                    {a.purpose && <div className="mt-1 text-sm text-cream-muted">For: {a.purpose}</div>}
+                    {a.purpose && <div className="mt-1 text-sm">{a.purpose.startsWith("Document:") ? a.purpose : `For: ${a.purpose}`}</div>}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {a.status === "Pending" && <Button size="sm" variant="pop" onClick={() => setStatus(a, "Confirmed")}>Confirm</Button>}

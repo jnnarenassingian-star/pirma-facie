@@ -18,6 +18,7 @@ const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const steps = ["Service", "Date and time", "Your details", "Payment"] as const;
 type Pay = "gcash" | "card" | "desk";
 const ease = [0.22, 1, 0.36, 1] as const;
+const docTypes = ["Affidavit (e.g. of loss, of support)", "Joint affidavit", "Special power of attorney (SPA)", "General power of attorney", "Deed of sale (vehicle or personal property)", "Deed of donation", "Contract or agreement (lease, employment, loan)", "Waiver or quitclaim", "Undertaking or acknowledgment", "Sworn statement or certification", "Other"];
 
 export default function Book({ param }: { param?: string }) {
   const [step, setStep] = useState(param && services.some((s) => s.id === param) ? 1 : 0);
@@ -30,6 +31,8 @@ export default function Book({ param }: { param?: string }) {
   const [pay, setPay] = useState<Pay>("gcash");
   const [done, setDone] = useState<Appt | null>(null);
   const [form, setForm] = useState({ name: "", email: "", phone: "", idType: "PhilSys ID", purpose: "", notes: "", agree: false });
+  const [docTypesSel, setDocTypesSel] = useState<string[]>([]);
+  const [otherDoc, setOtherDoc] = useState("");
   const [mode, setMode] = useState<"In person" | "Online">("In person");
   const [agreeRefund, setAgreeRefund] = useState(false);
 
@@ -38,7 +41,10 @@ export default function Book({ param }: { param?: string }) {
   const quote = service.price === null;
   const total = quote ? 0 : (service.price ?? 0) * (perDoc ? copies : 1);
   const payMethod: Pay = quote ? "desk" : supabase && pay === "card" ? "gcash" : pay;
-  const canNext = [true, !!(date && time), !!(form.name && /\S+@\S+\.\S+/.test(form.email) && form.phone && form.agree), true][step];
+  const docOk = !perDoc || (docTypesSel.length > 0 && (!docTypesSel.includes("Other") || otherDoc.trim().length > 1));
+  const docLabel = docTypesSel.map((d) => (d === "Other" ? otherDoc.trim() : d.replace(/ \(.*\)$/, ""))).filter(Boolean).join(", ");
+  const purposeFull = [perDoc && docLabel ? `Document: ${docLabel}` : "", form.purpose.trim()].filter(Boolean).join(" · ");
+  const canNext = [true, !!(date && time), !!(form.name && /\S+@\S+\.\S+/.test(form.email) && form.phone && form.agree && docOk), true][step];
 
   const move = (d: number) => { setDir(d); setStep((s) => Math.max(0, Math.min(3, s + d))); };
   const [saving, setSaving] = useState(false);
@@ -49,7 +55,7 @@ export default function Book({ param }: { param?: string }) {
       setSaving(true);
       const { data, error } = await supabase.rpc("create_booking", {
         p_email: form.email, p_name: form.name, p_phone: form.phone, p_service_id: service.id, p_day: day, p_slot: time,
-        p_mode: mode, p_copies: copies, p_pay_method: payMethod, p_id_type: form.idType, p_purpose: form.purpose || null, p_notes: form.notes || null,
+        p_mode: mode, p_copies: copies, p_pay_method: payMethod, p_id_type: form.idType, p_purpose: purposeFull || null, p_notes: form.notes || null,
       });
       setSaving(false);
       if (error || !data?.[0]) { toast.error("Booking not saved", { description: error?.message.replace(/^.*?: /, "") ?? "Please try again." }); return; }
@@ -114,6 +120,24 @@ export default function Book({ param }: { param?: string }) {
                     </Select></div>
                   {perDoc && (
                     <div className="sm:col-span-2">
+                      <Label>Type of document <span className="text-burgundy">*</span></Label>
+                      <p className="-mt-1 mb-2 text-sm text-cream-dim">Pick all that apply.</p>
+                      <div className="flex flex-wrap gap-2">
+                        {docTypes.map((d) => {
+                          const on = docTypesSel.includes(d);
+                          return (
+                            <button key={d} type="button" aria-pressed={on} onClick={() => setDocTypesSel((cur) => (on ? cur.filter((x) => x !== d) : [...cur, d]))}
+                              className={cn("min-h-10 rounded-full border px-4 py-2 text-left text-sm font-medium transition-colors duration-150", on ? "border-cream bg-navy text-paper" : "border-navy/15 hover:bg-navy/[0.06]")}>
+                              {on && <Check className="-ml-1 mr-1 inline size-3.5" />}{d}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {docTypesSel.includes("Other") && <Input className="mt-3" aria-label="Other type of document" value={otherDoc} onChange={(e) => setOtherDoc(e.target.value)} placeholder="What document is it?" />}
+                    </div>
+                  )}
+                  {perDoc && (
+                    <div className="sm:col-span-2">
                       <Label>Number of documents</Label>
                       <div className="flex items-center gap-3">
                         <Button variant="glass" size="icon" aria-label="Fewer documents" onClick={() => setCopies((c) => Math.max(1, c - 1))}>−</Button>
@@ -136,7 +160,7 @@ export default function Book({ param }: { param?: string }) {
                       </div>
                     </div>
                   )}
-                  <div className="sm:col-span-2"><Label htmlFor="b-purpose">What is the document for?</Label><Input id="b-purpose" value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} placeholder="e.g. Bank requirement, LTO transfer, visa application" /></div>
+                  <div className="sm:col-span-2"><Label htmlFor="b-purpose">What is the document for? <span className="font-normal text-cream-dim">(optional)</span></Label><Input id="b-purpose" value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} placeholder="e.g. Bank requirement, LTO transfer, visa application" /></div>
                   <div className="sm:col-span-2">
                     <Label htmlFor="b-files">Upload your documents (optional)</Label>
                     <label htmlFor="b-files" className="flex cursor-pointer flex-col items-center gap-2 rounded-xl2 border border-dashed border-navy/20 px-4 py-6 text-center text-sm text-cream-muted transition-colors duration-150 hover:border-navy/40 hover:bg-navy/[0.03]">
@@ -197,7 +221,7 @@ export default function Book({ param }: { param?: string }) {
                 : <Button variant="pop" size="lg" disabled={!agreeRefund || saving} onClick={confirm}>{quote ? "Request appointment" : payMethod === "desk" ? "Reserve slot" : supabase ? "Book and pay by QR" : `Pay ${peso(total)}`}</Button>}
             </div>
           </div>
-          {step === 2 && !canNext && <p className="mt-2 text-right text-sm text-cream-dim">Fill in your name, email and mobile number, and tick the box to continue.</p>}
+          {step === 2 && !canNext && <p className="mt-2 text-right text-sm text-cream-dim">{perDoc && !docOk ? "Choose the type of document, fill in your details, and tick the box to continue." : "Fill in your name, email and mobile number, and tick the box to continue."}</p>}
         </div>
         <aside className="sticky top-24 hidden lg:block">{summary}</aside>
       </div>
