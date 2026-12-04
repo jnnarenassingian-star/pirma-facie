@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, 
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { Input, Label, Select, Textarea } from "@/components/ui/field";
-import { lengthLabel, priceLabel, refundPolicy, services, slotsFor, type Appt } from "@/lib/data";
+import { payFirstNames, payFirstServices, lengthLabel, priceLabel, refundPolicy, services, slotsFor, type Appt } from "@/lib/data";
 import { go } from "@/lib/router";
 import { cn, load, peso, save } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
@@ -44,7 +44,8 @@ export default function Book({ param }: { param?: string }) {
   const perDoc = service.unit === "per document";
   const quote = service.price === null;
   const total = quote ? 0 : (service.price ?? 0) * (perDoc ? copies : 1);
-  const payMethod: Pay = quote ? "desk" : supabase && pay === "card" ? "gcash" : pay;
+  const payFirst = payFirstServices.includes(service.id);
+  const payMethod: Pay = quote ? "desk" : supabase && (pay === "card" || payFirst) ? "gcash" : pay;
   const asksSigners = ["notarize", "draft", "deed"].includes(service.id);
   const needsUpload = ["notarize", "deed"].includes(service.id);
   const docOk = (!perDoc || (docTypesSel.length > 0 && (!docTypesSel.includes("Other") || otherDoc.trim().length > 1))) && (!asksSigners || signersInPh !== null) && (!needsUpload || files.length > 0);
@@ -256,7 +257,7 @@ export default function Book({ param }: { param?: string }) {
                       : { id: "gcash", Icon: Smartphone, t: "GCash", d: "You'll approve the payment in your GCash app." },
                     { id: "card", Icon: CreditCard, t: "Debit or credit card", d: "Visa or Mastercard, through a secure checkout page." },
                     { id: "desk", Icon: Landmark, t: quote ? "Pay after your quote" : "Pay at the office", d: quote ? "We send the price for your deed before the visit. Pay by GCash, card or cash." : "Cash, GCash or card on the day. Your slot is held for 24 hours." },
-                  ] as const).filter((o) => (quote ? o.id === "desk" : !(supabase && o.id === "card"))).map(({ id, Icon, t, d }) => (
+                  ] as const).filter((o) => (quote ? o.id === "desk" : !(supabase && (o.id === "card" || (payFirst && o.id === "desk"))))).map(({ id, Icon, t, d }) => (
                     <button key={id} role="radio" aria-checked={payMethod === id} onClick={() => setPay(id as Pay)}
                       className={cn("glass flex items-center gap-4 rounded-glass p-5 text-left transition-[background-color,border-color] duration-150", payMethod === id ? "border-cream/60 bg-navy/[0.1]" : "hover:bg-navy/[0.06]")}>
                       <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-navy/[0.08]"><Icon className="size-5" /></span>
@@ -272,7 +273,7 @@ export default function Book({ param }: { param?: string }) {
                       I have read the rescheduling and refund policy.
                     </label>
                   </div>
-                  <p className="text-sm text-cream-dim">{supabase ? "Card payments are coming soon. GCash, InstaPay and cash are accepted." : "Preview only: no payment is taken. Live GCash and card payments switch on once a payment provider is connected."}</p>
+                  <p className="text-sm text-cream-dim">{supabase ? (payFirst ? "This service is paid in advance by GCash or InstaPay. We confirm your booking once your payment is checked." : "Card payments are coming soon. GCash, InstaPay and cash are accepted.") : "Preview only: no payment is taken. Live GCash and card payments switch on once a payment provider is connected."}</p>
                 </div>
               )}
             </motion.div>
@@ -410,7 +411,7 @@ function Confirmation({ appt, email, files, bring }: { appt: Appt; email: string
           <div className="sm:col-span-2"><dt className="eyebrow">Bring</dt><dd className="mt-1 text-cream-muted">{bring.join(". ")}.{files ? ` We have your ${files} uploaded file${files > 1 ? "s" : ""}.` : ""}</dd></div>
         </dl>
       </Card>
-      {qr && <Card className="mt-4"><QrPay bookingRef={appt.id} email={email} amount={appt.amount} onSent={() => setRefSent(true)} /></Card>}
+      {qr && <Card className="mt-4"><QrPay bookingRef={appt.id} email={email} amount={appt.amount} onSent={() => setRefSent(true)} payFirst={payFirstNames.includes(appt.service)} /></Card>}
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Button variant="pop" size="lg" onClick={() => go("portal")}>Go to client portal</Button>
         <Button variant="outline" size="lg" onClick={() => go("home")}>Back to home</Button>

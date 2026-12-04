@@ -7,7 +7,7 @@ import { peso } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 
 /** Office GCash / InstaPay QR, with a box for the client's reference number. */
-export function QrPay({ bookingRef, email, amount, onSent }: { bookingRef: string; email: string; amount: number; onSent?: () => void }) {
+export function QrPay({ bookingRef, email, amount, onSent, payFirst }: { bookingRef: string; email: string; amount: number; onSent?: () => void; payFirst?: boolean }) {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -48,7 +48,7 @@ export function QrPay({ bookingRef, email, amount, onSent }: { bookingRef: strin
             <Button type="button" variant="pop" size="lg" className="mt-4 w-full sm:w-auto" disabled={busy} onClick={() => input.current?.click()}><Upload />{busy ? "Uploading…" : "Upload receipt"}</Button>
           </>
         )}
-        <p className="mt-3 text-xs text-cream-dim">Prefer to pay in person? You can also pay at the office on the day.</p>
+        <p className="mt-3 text-xs text-cream-dim">{payFirst ? "Your booking is confirmed once we check your payment." : "Prefer to pay in person? You can also pay at the office on the day."}</p>
       </div>
     </div>
   );

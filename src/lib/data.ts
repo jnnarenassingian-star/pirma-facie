@@ -122,3 +122,7 @@ export const slotsFor = (d: Date) => {
   // Deterministic "already booked" pattern so the calendar looks lived-in.
   return base.filter((_, i) => (d.getDate() + i) % 4 !== 0);
 };
+
+/** Services the client must pay for before the office confirms (no pay-at-office option). */
+export const payFirstServices = ["notarize", "draft"];
+export const payFirstNames = ["Notarization", "Drafting and notarization"];

@@ -75,9 +75,9 @@ export function PrintCopy(props: Parameters<typeof AffidavitDoc>[0]) {
 }
 
 /** Staff editor: pick a template, fill in, preview, save, share with the client, print. */
-export function AffidavitEditor({ appt, existing, onClose, onSaved }: {
+export function AffidavitEditor({ appt, existing, onClose, onSaved, paid = true }: {
   appt: { ref: string; client_email: string; client_name: string; id_type?: string | null };
-  existing?: Draft | null; onClose: () => void; onSaved: () => void;
+  existing?: Draft | null; onClose: () => void; onSaved: () => void; paid?: boolean;
 }) {
   const [tid, setTid] = useState(existing?.template ?? templates[0].id);
   const t = templateById(tid);
@@ -142,7 +142,7 @@ export function AffidavitEditor({ appt, existing, onClose, onSaved }: {
         <span className="mr-auto text-sm text-cream-dim">{missing ? `${missing} field${missing > 1 ? "s" : ""} still blank` : "All fields filled"}{shared ? " · shared with client" : ""}</span>
         <Button variant="outline" onClick={() => window.print()}><Printer />Print / PDF</Button>
         <Button variant="outline" disabled={busy} onClick={() => save()}><Save />Save</Button>
-        <Button variant="pop" disabled={busy} onClick={() => save(true)}><Send />{shared ? "Update for client" : "Share with client"}</Button>
+        <Button variant="pop" disabled={busy || !paid} title={paid ? undefined : "Mark the booking paid first"} onClick={() => save(true)}><Send />{!paid ? "Share after payment" : shared ? "Update for client" : "Share with client"}</Button>
       </div>
       <PrintCopy t={t} v={values} idType={appt.id_type ?? undefined} />
     </div>

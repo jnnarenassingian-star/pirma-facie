@@ -10,6 +10,7 @@ import { EmptyPlate, Seal } from "@/components/art";
 import { QrPay } from "@/components/qr-pay";
 import { AffidavitEditor, DraftViewer, type Draft } from "@/components/affidavit";
 import { templateById } from "@/lib/affidavits";
+import { payFirstNames } from "@/lib/data";
 import { go } from "@/lib/router";
 import { cn, peso, ymd } from "@/lib/utils";
 import { authLinkError, redirectTo, supabase, useSession, type LiveAppt, type LiveDoc, type LiveMsg, type Profile } from "@/lib/supabase";
@@ -240,7 +241,7 @@ function ClientDashboard({ profile }: { profile: Profile }) {
           {(appts ?? []).filter((a) => !a.paid && a.amount > 0 && !a.pay_ref && !a.pay_receipt && a.status !== "Cancelled").map((a) => (
             <Card key={a.id} className="mb-4 p-5">
               <div className="mb-4 text-sm text-cream-muted">{a.service_name} on {fmtDate(a.day)} · <span className="font-mono">{a.ref}</span></div>
-              <QrPay bookingRef={a.ref} email={profile.email} amount={a.amount} onSent={reload} />
+              <QrPay bookingRef={a.ref} email={profile.email} amount={a.amount} onSent={reload} payFirst={payFirstNames.includes(a.service_name)} />
             </Card>
           ))}
           <Payments rows={appts ?? []} />
@@ -534,7 +535,9 @@ function StaffDashboard({ profile }: { profile: Profile }) {
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2 sm:max-w-[260px] sm:justify-end">
-                    {a.status === "Pending" && <Button size="sm" variant="pop" onClick={() => setStatus(a, "Confirmed")}>Confirm</Button>}
+                    {a.status === "Pending" && (payFirstNames.includes(a.service_name) && !a.paid
+                      ? <Button size="sm" variant="pop" disabled title="This service is paid in advance">Confirm after payment</Button>
+                      : <Button size="sm" variant="pop" onClick={() => setStatus(a, "Confirmed")}>Confirm</Button>)}
                     {a.status === "Confirmed" && <Button size="sm" variant="outline" onClick={() => setStatus(a, "Completed")}>Done</Button>}
                     {!a.paid && a.pay_receipt && <ReceiptButton path={a.pay_receipt} />}
                     {!a.paid && a.amount > 0 && <Button size="sm" variant="outline" onClick={() => markPaid(a)}>Mark paid</Button>}
@@ -544,9 +547,9 @@ function StaffDashboard({ profile }: { profile: Profile }) {
                         <input type="file" multiple accept=".pdf,image/*" className="sr-only" onChange={(e) => { uploadNotarized(a, e.target.files); e.target.value = ""; }} />
                       </label>
                     )}
-                    {apptDrafts.length
+                    {a.service_name === "Drafting and notarization" && (apptDrafts.length
                       ? <Button size="sm" variant="pop" onClick={() => setEditing({ appt: a, draft: apptDrafts[0] })}><FilePen />Open {apptDrafts[0].shared ? "draft" : "client's details"}</Button>
-                      : <Button size="sm" variant="outline" onClick={() => setEditing({ appt: a, draft: null })}><FilePen />Draft affidavit</Button>}
+                      : <Button size="sm" variant="outline" onClick={() => setEditing({ appt: a, draft: null })}><FilePen />Draft affidavit</Button>)}
                     {view === "upcoming" && <Button size="sm" variant="ghost" onClick={() => setStatus(a, "Cancelled")}>Cancel</Button>}
                   </div>
                 </Card>
@@ -558,7 +561,7 @@ function StaffDashboard({ profile }: { profile: Profile }) {
         <TabsContent value="documents" className="mt-6 grid gap-4"><DocList rows={docs.rows} staff onStatus={setDoc} /></TabsContent>
         <TabsContent value="payments" className="mt-6"><Payments rows={appts ?? []} staff /></TabsContent>
       </Tabs>
-      {editing && <AffidavitEditor key={editing.draft?.id ?? editing.appt.ref} appt={editing.appt} existing={editing.draft} onClose={() => setEditing(null)} onSaved={drafts.reload} />}
+      {editing && <AffidavitEditor key={editing.draft?.id ?? editing.appt.ref} appt={editing.appt} paid={editing.appt.paid} existing={editing.draft} onClose={() => setEditing(null)} onSaved={drafts.reload} />}
     </div>
   );
 }
