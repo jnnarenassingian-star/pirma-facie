@@ -33,6 +33,7 @@ export default function Book({ param }: { param?: string }) {
   const [form, setForm] = useState({ name: "", email: "", phone: "", idType: "PhilSys ID", purpose: "", notes: "", agree: false });
   const [docTypesSel, setDocTypesSel] = useState<string[]>([]);
   const [otherDoc, setOtherDoc] = useState("");
+  const [signersInPh, setSignersInPh] = useState<"yes" | "no" | null>(null);
   const [mode, setMode] = useState<"In person" | "Online">("In person");
   const [agreeRefund, setAgreeRefund] = useState(false);
 
@@ -41,9 +42,11 @@ export default function Book({ param }: { param?: string }) {
   const quote = service.price === null;
   const total = quote ? 0 : (service.price ?? 0) * (perDoc ? copies : 1);
   const payMethod: Pay = quote ? "desk" : supabase && pay === "card" ? "gcash" : pay;
-  const docOk = !perDoc || (docTypesSel.length > 0 && (!docTypesSel.includes("Other") || otherDoc.trim().length > 1));
+  const asksSigners = ["notarize", "draft", "deed"].includes(service.id);
+  const docOk = (!perDoc || (docTypesSel.length > 0 && (!docTypesSel.includes("Other") || otherDoc.trim().length > 1))) && (!asksSigners || signersInPh !== null);
   const docLabel = docTypesSel.map((d) => (d === "Other" ? otherDoc.trim() : d.replace(/ \(.*\)$/, ""))).filter(Boolean).join(", ");
-  const purposeFull = [perDoc && docLabel ? `Document: ${docLabel}` : "", form.purpose.trim()].filter(Boolean).join(" · ");
+  const signersLabel = asksSigners && signersInPh ? (signersInPh === "yes" ? "Signatories: all in the Philippines" : "Signatories: some are abroad") : "";
+  const purposeFull = [perDoc && docLabel ? `Document: ${docLabel}` : "", signersLabel, form.purpose.trim()].filter(Boolean).join(" · ");
   const canNext = [true, !!(date && time), !!(form.name && /\S+@\S+\.\S+/.test(form.email) && form.phone && form.agree && docOk), true][step];
 
   const move = (d: number) => { setDir(d); setStep((s) => Math.max(0, Math.min(3, s + d))); };
@@ -136,6 +139,20 @@ export default function Book({ param }: { param?: string }) {
                       {docTypesSel.includes("Other") && <Input className="mt-3" aria-label="Other type of document" value={otherDoc} onChange={(e) => setOtherDoc(e.target.value)} placeholder="What document is it?" />}
                     </div>
                   )}
+                  {asksSigners && (
+                    <div className="sm:col-span-2">
+                      <Label>Are all the people signing the document here in the Philippines? <span className="text-burgundy">*</span></Label>
+                      <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="Signatories in the Philippines">
+                        {([["yes", "Yes, all are in the Philippines"], ["no", "No, someone is abroad"]] as const).map(([v, t]) => (
+                          <button key={v} type="button" role="radio" aria-checked={signersInPh === v} onClick={() => setSignersInPh(v)}
+                            className={cn("min-h-11 rounded-full border px-5 py-2 text-left text-[15px] font-medium transition-colors duration-150", signersInPh === v ? "border-cream bg-navy text-paper" : "border-navy/15 hover:bg-navy/[0.06]")}>
+                            {t}
+                          </button>
+                        ))}
+                      </div>
+                      {signersInPh === "no" && <p className="mt-3 rounded-2xl bg-amber-500/10 p-3 text-sm text-amber-900">Every signatory has to appear in person before the notary. We'll contact you before your visit to talk about the options for anyone who is abroad. Please list their names and where they are in the notes below.</p>}
+                    </div>
+                  )}
                   {perDoc && (
                     <div className="sm:col-span-2">
                       <Label>Number of documents</Label>
@@ -221,7 +238,7 @@ export default function Book({ param }: { param?: string }) {
                 : <Button variant="pop" size="lg" disabled={!agreeRefund || saving} onClick={confirm}>{quote ? "Request appointment" : payMethod === "desk" ? "Reserve slot" : supabase ? "Book and pay by QR" : `Pay ${peso(total)}`}</Button>}
             </div>
           </div>
-          {step === 2 && !canNext && <p className="mt-2 text-right text-sm text-cream-dim">{perDoc && !docOk ? "Choose the type of document, fill in your details, and tick the box to continue." : "Fill in your name, email and mobile number, and tick the box to continue."}</p>}
+          {step === 2 && !canNext && <p className="mt-2 text-right text-sm text-cream-dim">{!docOk ? "Answer the document questions, fill in your details, and tick the box to continue." : "Fill in your name, email and mobile number, and tick the box to continue."}</p>}
         </div>
         <aside className="sticky top-24 hidden lg:block">{summary}</aside>
       </div>
