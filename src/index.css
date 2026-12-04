@@ -39,3 +39,12 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
 }
+
+/* Affidavit printing: only the document prints, on 8.5 x 13 in (long bond) paper. */
+.print-only { display: none; }
+@media print {
+  @page { size: 8.5in 13in; margin: 1in; }
+  html, body { background: #fff !important; }
+  #root, [data-sonner-toaster] { display: none !important; }
+  .print-only { display: block; }
+}

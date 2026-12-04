@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
-import { Stamp, CalendarDays, Download, FileText, Inbox, LogOut, Mail, MessageCircle, Receipt, Search, Send, Upload } from "lucide-react";
+import { FilePen, Stamp, CalendarDays, Download, FileText, Inbox, LogOut, Mail, MessageCircle, Receipt, Search, Send, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyPlate, Seal } from "@/components/art";
 import { QrPay } from "@/components/qr-pay";
+import { AffidavitEditor, DraftViewer, type Draft } from "@/components/affidavit";
+import { templateById } from "@/lib/affidavits";
 import { go } from "@/lib/router";
 import { cn, peso, ymd } from "@/lib/utils";
 import { authLinkError, redirectTo, supabase, useSession, type LiveAppt, type LiveDoc, type LiveMsg, type Profile } from "@/lib/supabase";
@@ -133,6 +135,34 @@ async function openBookingFile(path: string, download?: string) {
   if (w) w.location.href = data.signedUrl; else location.href = data.signedUrl;
 }
 
+function useDrafts() {
+  const [rows, setRows] = useState<Draft[]>([]);
+  const load = useCallback(async () => {
+    const { data } = await sb.from("drafts").select("*").order("updated_at", { ascending: false }).limit(300);
+    setRows((data as Draft[]) ?? []);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  return { rows, reload: load };
+}
+
+function ClientDrafts() {
+  const { rows } = useDrafts();
+  const [open, setOpen] = useState<Draft | null>(null);
+  if (!rows.length) return null;
+  return (
+    <Card className="mb-6 p-5">
+      <div className="eyebrow">Drafts for your review</div>
+      <ul className="mt-3 grid gap-2">{rows.map((d) => (
+        <li key={d.id} className="flex items-center justify-between gap-3 rounded-2xl bg-navy/[0.04] px-4 py-3">
+          <span className="min-w-0 text-sm"><span className="block truncate font-medium">{templateById(d.template).name}</span><span className="text-xs text-cream-dim">Updated {fmtTime(d.updated_at)}</span></span>
+          <Button size="sm" variant="pop" onClick={() => setOpen(d)}>Read draft</Button>
+        </li>
+      ))}</ul>
+      {open && <DraftViewer draft={open} onClose={() => setOpen(null)} />}
+    </Card>
+  );
+}
+
 function useDocuments() {
   const [rows, setRows] = useState<LiveDoc[] | null>(null);
   const load = useCallback(async () => {
@@ -205,7 +235,7 @@ function ClientDashboard({ profile }: { profile: Profile }) {
           )}
         </TabsContent>
         <TabsContent value="messages" className="mt-6"><Conversation clientId={profile.id} me={profile.id} title="Pirma Facie office" /></TabsContent>
-        <TabsContent value="documents" className="mt-6"><ClientDocs profile={profile} rows={docs.rows} reload={docs.reload} /></TabsContent>
+        <TabsContent value="documents" className="mt-6"><ClientDrafts /><ClientDocs profile={profile} rows={docs.rows} reload={docs.reload} /></TabsContent>
         <TabsContent value="payments" className="mt-6">
           {(appts ?? []).filter((a) => !a.paid && a.amount > 0 && !a.pay_ref && !a.pay_receipt && a.status !== "Cancelled").map((a) => (
             <Card key={a.id} className="mb-4 p-5">
@@ -388,6 +418,8 @@ function StaffDashboard({ profile }: { profile: Profile }) {
   const { rows: appts, reload } = useAppointments(true);
   const docs = useDocuments();
   const bfiles = useBookingFiles();
+  const drafts = useDrafts();
+  const [editing, setEditing] = useState<{ appt: LiveAppt; draft: Draft | null } | null>(null);
   const [view, setView] = useState<"upcoming" | "past">("upcoming");
   const [uploading, setUploading] = useState<string | null>(null);
   const setStatus = async (a: LiveAppt, status: LiveAppt["status"]) => {
@@ -465,6 +497,7 @@ function StaffDashboard({ profile }: { profile: Profile }) {
                 const files = bfiles.rows.filter((f) => f.appointment_ref === a.ref);
                 const review = files.filter((f) => f.kind === "review");
                 const notarized = files.filter((f) => f.kind === "notarized");
+                const apptDrafts = drafts.rows.filter((d) => d.appointment_ref === a.ref);
                 return (
                 <Card key={a.id} className="grid gap-3 p-5 sm:grid-cols-[1fr_auto] sm:items-start">
                   <div className="min-w-0">
@@ -481,6 +514,14 @@ function StaffDashboard({ profile }: { profile: Profile }) {
                       </div>
                     )}
                     {a.status === "Pending" && review.length === 0 && ["Notarization", "Deed of absolute sale"].includes(a.service_name) && <div className="mt-2 text-sm text-cream-dim">No pages uploaded.</div>}
+                    {apptDrafts.length > 0 && (
+                      <div className="mt-3 rounded-2xl bg-navy/[0.04] p-3">
+                        <div className="text-xs font-semibold uppercase tracking-wide text-cream-dim">Affidavit drafts</div>
+                        <ul className="mt-2 grid gap-1.5">{apptDrafts.map((d) => (
+                          <li key={d.id}><button type="button" onClick={() => setEditing({ appt: a, draft: d })} className="flex min-w-0 items-center gap-2 text-left text-sm font-medium text-burgundy underline-offset-4 hover:underline"><FilePen className="size-4 shrink-0 text-gold" /><span className="truncate">{templateById(d.template).name}</span>{d.shared && <Badge tone="ok">Shared</Badge>}</button></li>
+                        ))}</ul>
+                      </div>
+                    )}
                     {notarized.length > 0 && (
                       <div className="mt-3 rounded-2xl bg-emerald-600/[0.07] p-3">
                         <div className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Notarized copy in your records</div>
@@ -501,6 +542,7 @@ function StaffDashboard({ profile }: { profile: Profile }) {
                         <input type="file" multiple accept=".pdf,image/*" className="sr-only" onChange={(e) => { uploadNotarized(a, e.target.files); e.target.value = ""; }} />
                       </label>
                     )}
+                    <Button size="sm" variant="outline" onClick={() => setEditing({ appt: a, draft: null })}><FilePen />Draft affidavit</Button>
                     {view === "upcoming" && <Button size="sm" variant="ghost" onClick={() => setStatus(a, "Cancelled")}>Cancel</Button>}
                   </div>
                 </Card>
@@ -512,6 +554,7 @@ function StaffDashboard({ profile }: { profile: Profile }) {
         <TabsContent value="documents" className="mt-6 grid gap-4"><DocList rows={docs.rows} staff onStatus={setDoc} /></TabsContent>
         <TabsContent value="payments" className="mt-6"><Payments rows={appts ?? []} staff /></TabsContent>
       </Tabs>
+      {editing && <AffidavitEditor key={editing.draft?.id ?? editing.appt.ref} appt={editing.appt} existing={editing.draft} onClose={() => setEditing(null)} onSaved={drafts.reload} />}
     </div>
   );
 }
