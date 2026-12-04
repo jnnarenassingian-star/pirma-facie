@@ -179,15 +179,16 @@ export default function Book({ param }: { param?: string }) {
                     <div className="sm:col-span-2">
                       <Label htmlFor="b-tpl">Is it one of these affidavits?</Label>
                       <p className="-mt-1 mb-2 text-sm text-cream-dim">If it is, answer a few questions so we can prepare the draft before you arrive.</p>
-                      <Select id="b-tpl" value={tplId} onChange={(e) => { const id = e.target.value; setTplId(id); if (id) setTplValues((v) => ({ ...tplDefaults(templateById(id)), name: form.name, ...v })); }}>
+                      <Select id="b-tpl" value={tplId} onChange={(e) => { const id = e.target.value; setTplId(id); if (id) setTplValues((v) => ({ ...tplDefaults(templateById(id)), name: form.name, idtype: form.idType, ...v })); }}>
                         <option value="">No, it's a different document</option>
                         {templates.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                       </Select>
                       {tplId && (
                         <div className="mt-4 grid gap-4 rounded-2xl bg-navy/[0.04] p-4 sm:grid-cols-2">
                           <p className="text-sm text-cream-muted sm:col-span-2">Fill in what you can. Leave anything you're unsure of blank and we'll ask you. We'll check the draft and show it to you before you sign.</p>
-                          {templateById(tplId).fields.map((f) => (
+                          {templateById(tplId).fields.map((f, i, all) => (
                             <div key={f.key} className={f.long || f.key.startsWith("address") || f.key === "item" || f.key === "purpose" ? "sm:col-span-2" : ""}>
+                              {f.group && f.group !== all[i - 1]?.group && <div className="eyebrow mb-3 mt-2 border-t border-navy/10 pt-4">{f.group}</div>}
                               <Label htmlFor={`bt-${f.key}`}>{f.label}</Label>
                               {f.options ? (
                                 <Select id={`bt-${f.key}`} value={tplValues[f.key] ?? f.options[0]} onChange={(e) => setTplValues({ ...tplValues, [f.key]: e.target.value })}>{f.options.map((o) => <option key={o}>{o}</option>)}</Select>

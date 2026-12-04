@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Printer, Save, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select, Textarea } from "@/components/ui/field";
-import { defaults, templateById, templates, tokens, visibleParas, type Template } from "@/lib/affidavits";
+import { defaults, juratText, templateById, templates, tokens, visibleParas, type Template } from "@/lib/affidavits";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 
@@ -52,17 +52,7 @@ export function AffidavitDoc({ t, v, idType, draft, print }: { t: Template; v: R
           </div>
         ))}
       </div>
-      <p className="mt-12 indent-12 text-justify">
-        SUBSCRIBED AND SWORN to before me this ____ day of ______________ 20__ in Pasig City, Philippines,{" "}
-        {t.joint
-          ? "affiants exhibiting to me their competent evidence of identity indicated below their names."
-          : <>affiant exhibiting to me {v.his || "his/her"} {idType || "______________"} No. ______________, issued on ______________ at ______________ / valid until ______________.</>}
-      </p>
-      {t.joint && (
-        <div className="mt-4 grid grid-cols-2 gap-10 text-[13px]">
-          {[v.name, v.name2].map((n, i) => <div key={i}>{n?.trim() || `Affiant ${i + 1}`}: ID ______________ No. ______________</div>)}
-        </div>
-      )}
+      <p className="mt-12 indent-12 text-justify"><Fill text={juratText(t, { his: "his/her", ...v, idtype: v.idtype || idType || "" })} v={{ ...v, idtype: v.idtype || idType || "" }} t={t} print={print} /></p>
       <div className="mt-14 flex justify-end"><div className="min-w-[240px] border-t border-black pt-1 text-center">NOTARY PUBLIC</div></div>
       <div className="mt-8 text-[13px] leading-6">Doc. No. ____;<br />Page No. ____;<br />Book No. ____;<br />Series of 20__.</div>
     </div>
@@ -81,7 +71,7 @@ export function AffidavitEditor({ appt, existing, onClose, onSaved, paid = true 
 }) {
   const [tid, setTid] = useState(existing?.template ?? templates[0].id);
   const t = templateById(tid);
-  const [values, setValues] = useState<Record<string, string>>(() => existing?.values ?? { ...defaults(t), name: appt.client_name });
+  const [values, setValues] = useState<Record<string, string>>(() => existing?.values ?? { ...defaults(t), name: appt.client_name, ...(appt.id_type ? { idtype: appt.id_type } : {}) });
   const [id, setId] = useState<string | null>(existing?.id ?? null);
   const [shared, setShared] = useState(existing?.shared ?? false);
   const [tab, setTab] = useState<"form" | "preview">("form");
@@ -120,8 +110,9 @@ export function AffidavitEditor({ appt, existing, onClose, onSaved, paid = true 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[400px_1fr]">
         <div className={cn("min-h-0 overflow-y-auto border-navy/10 p-4 sm:p-6 lg:block lg:border-r", tab !== "form" && "hidden")}>
           <div className="grid gap-4">
-            {t.fields.map((f) => (
+            {t.fields.map((f, i) => (
               <div key={f.key}>
+                {f.group && f.group !== t.fields[i - 1]?.group && <div className="eyebrow mb-3 mt-4 border-t border-navy/10 pt-5">{f.group}</div>}
                 <Label htmlFor={`af-${f.key}`}>{f.label}</Label>
                 {f.options ? (
                   <Select id={`af-${f.key}`} value={values[f.key] ?? f.options[0]} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}>{f.options.map((o) => <option key={o}>{o}</option>)}</Select>

@@ -2,7 +2,7 @@
 // Text uses {key} placeholders; empty values show as highlighted blanks in the preview.
 // Wording is the draft sent for Atty. Arenas-Singian's review (Dec 2026) — edit here once she finalizes it.
 
-export type Field = { key: string; label: string; placeholder?: string; options?: string[]; long?: boolean; optional?: boolean };
+export type Field = { key: string; label: string; placeholder?: string; options?: string[]; long?: boolean; optional?: boolean; group?: string };
 export type Template = {
   id: string;
   title: string;
@@ -22,6 +22,18 @@ const person = (n = ""): Field[] => [
   { key: `civil${n}`, label: "Civil status", options: civil },
   { key: `address${n}`, label: "Address", placeholder: "123 Sample St., Brgy. Kapitolyo, Pasig City" },
 ];
+export const idTypes = ["PhilSys ID", "Passport", "Driver's license", "UMID", "PRC ID", "Postal ID", "Other government ID"];
+/** The affiant's competent evidence of identity, printed in the jurat. */
+const idFields = (n = ""): Field[] => {
+  const group = n ? "Second affiant's valid ID (for the jurat)" : "Valid ID (for the jurat)";
+  return [
+    { key: `idtype${n}`, label: "Type of ID", options: idTypes, group },
+    { key: `idno${n}`, label: "ID number", placeholder: "1234-5678-9012-3456", group },
+    { key: `idissued${n}`, label: "Date issued", placeholder: "March 15, 2024", group },
+    { key: `idplace${n}`, label: "Place issued", placeholder: "Pasig City", group },
+    { key: `idvalid${n}`, label: "Valid until", placeholder: "March 15, 2034 (leave blank if none)", optional: true, group },
+  ];
+};
 const pronoun: Field = { key: "his", label: "Refer to the affiant as", options: ["his", "her"] };
 
 export const templates: Template[] = [
@@ -130,6 +142,17 @@ export const templates: Template[] = [
     ],
   },
 ];
+
+// Every template ends with the ID questions for the jurat (both affiants for joint affidavits).
+for (const t of templates) t.fields.push(...idFields(), ...(t.joint ? idFields("2") : []));
+
+/** Jurat text with placeholders, filled like the body. */
+export function juratText(t: Template, v: Record<string, string>) {
+  const one = (n = "") => `{idtype${n}} No. {idno${n}}, issued on {idissued${n}} at {idplace${n}}` + (v[`idvalid${n}`]?.trim() ? ` / valid until {idvalid${n}}` : "");
+  return t.joint
+    ? `SUBSCRIBED AND SWORN to before me this ____ day of ______________ 20__ in Pasig City, Philippines, affiants exhibiting to me their competent evidence of identity, {name} with ${one()}, and {name2} with ${one("2")}.`
+    : `SUBSCRIBED AND SWORN to before me this ____ day of ______________ 20__ in Pasig City, Philippines, affiant exhibiting to me {his} ${one()}.`;
+}
 
 export const templateById = (id: string) => templates.find((t) => t.id === id) ?? templates[0];
 
