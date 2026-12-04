@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
-import { FilePen, Stamp, CalendarDays, Download, FileText, Inbox, LogOut, Mail, MessageCircle, Receipt, Search, Send, Upload } from "lucide-react";
+import { ChevronDown, FilePen, Stamp, CalendarDays, Download, FileText, Inbox, LogOut, Mail, MessageCircle, Receipt, Search, Send, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/field";
@@ -415,6 +415,22 @@ function Conversation({ clientId, me, title }: { clientId: string; me: string; t
 
 /* ---------------- Staff ---------------- */
 
+function dayLabel(day: string) {
+  const today = ymd(new Date()); const tomorrow = ymd(new Date(Date.now() + 864e5));
+  const d = new Date(day + "T00:00:00").toLocaleDateString("en-PH", { weekday: "long", month: "long", day: "numeric" });
+  return day === today ? `Today · ${d}` : day === tomorrow ? `Tomorrow · ${d}` : d;
+}
+
+/** The one thing the office needs to do next on a booking, shown on its collapsed row. */
+function nextStep(a: LiveAppt, pagesToCheck: number): { label: string; tone: "default" | "ok" | "wait" | "info" } {
+  if (a.status === "Completed") return { label: "Done", tone: "default" };
+  if (a.status === "Confirmed") return a.paid || !a.amount ? { label: "Confirmed", tone: "ok" } : { label: "Confirmed · unpaid", tone: "wait" };
+  if (!a.paid && (a.pay_receipt || a.pay_ref)) return { label: "Check payment", tone: "info" };
+  if (payFirstNames.includes(a.service_name) && !a.paid) return { label: "Awaiting payment", tone: "wait" };
+  if (pagesToCheck) return { label: "Check pages", tone: "info" };
+  return { label: "To confirm", tone: "wait" };
+}
+
 function StaffDashboard({ profile }: { profile: Profile }) {
   const { rows: appts, reload } = useAppointments(true);
   const docs = useDocuments();
@@ -422,6 +438,7 @@ function StaffDashboard({ profile }: { profile: Profile }) {
   const drafts = useDrafts();
   const [editing, setEditing] = useState<{ appt: LiveAppt; draft: Draft | null } | null>(null);
   const [view, setView] = useState<"upcoming" | "past">("upcoming");
+  const [openId, setOpenId] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
   const setStatus = async (a: LiveAppt, status: LiveAppt["status"]) => {
     const { error } = await sb.from("appointments").update({ status }).eq("id", a.id);
@@ -494,16 +511,36 @@ function StaffDashboard({ profile }: { profile: Profile }) {
           </div>
           {shown.length === 0 ? (view === "upcoming" ? <EmptyPlate label="calendar clear" title="No upcoming appointments" text="New bookings appear here as soon as clients make them." /> : <p className="text-cream-muted">No appointments in the past 30 days.</p>) : (
             <div className="grid gap-3">
-              {shown.map((a) => {
+              {shown.map((a, i) => {
                 const files = bfiles.rows.filter((f) => f.appointment_ref === a.ref);
                 const review = files.filter((f) => f.kind === "review");
                 const notarized = files.filter((f) => f.kind === "notarized");
                 const apptDrafts = drafts.rows.filter((d) => d.appointment_ref === a.ref);
+                const open = openId === a.id;
+                const next = nextStep(a, review.length);
+                const newDay = i === 0 || shown[i - 1].day !== a.day;
                 return (
-                <Card key={a.id} className="grid gap-3 p-5 sm:grid-cols-[1fr_auto] sm:items-start">
+                <div key={a.id} className="grid gap-3">
+                {newDay && <h3 className={cn("eyebrow", i > 0 && "mt-3")}>{dayLabel(a.day)}</h3>}
+                <Card className="overflow-hidden p-0">
+                  <button type="button" aria-expanded={open} onClick={() => setOpenId(open ? null : a.id)} className="flex w-full items-center gap-4 px-4 py-4 text-left transition-colors duration-150 hover:bg-navy/[0.03] sm:px-5">
+                    <div className="w-[52px] shrink-0">
+                      <div className="font-display text-lg font-bold leading-tight tnum">{a.slot.replace(/ (AM|PM)$/, "")}</div>
+                      <div className="text-xs text-cream-dim">{a.slot.match(/(AM|PM)$/)?.[0]}</div>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold leading-snug">{a.service_name}</div>
+                      <div className="truncate text-sm text-cream-muted">{a.client_name}</div>
+                      <Badge tone={next.tone} className="mt-1.5 sm:hidden">{next.label}</Badge>
+                    </div>
+                    <Badge tone={next.tone} className="hidden shrink-0 sm:inline-flex">{next.label}</Badge>
+                    <ChevronDown className={cn("size-5 shrink-0 text-cream-dim transition-transform duration-200", open && "rotate-180")} />
+                  </button>
+                  {open && (
+                <div className="grid gap-3 border-t border-navy/10 p-4 sm:grid-cols-[1fr_auto] sm:items-start sm:p-5">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{a.service_name}</span><Badge tone={apptTone[a.status]}>{a.status}</Badge>{a.paid && <Badge tone="ok">Paid</Badge>}{!a.paid && a.pay_receipt && <Badge tone="info">Receipt sent</Badge>}{!a.paid && a.pay_ref && <Badge tone="info">GCash ref {a.pay_ref}</Badge>}<Badge>{a.mode}</Badge></div>
-                    <div className="mt-1 text-sm text-cream-muted tnum">{fmtDate(a.day)}, {a.slot} · {a.ref}{a.copies > 1 ? ` · ${a.copies} documents` : ""} · {a.amount ? peso(a.amount) : "quote needed"}</div>
+                    <div className="flex flex-wrap items-center gap-2"><Badge tone={apptTone[a.status]}>{a.status}</Badge>{a.paid && <Badge tone="ok">Paid</Badge>}{!a.paid && a.pay_receipt && <Badge tone="info">Receipt sent</Badge>}{!a.paid && a.pay_ref && <Badge tone="info">GCash ref {a.pay_ref}</Badge>}<Badge>{a.mode}</Badge></div>
+                    <div className="mt-2 text-sm text-cream-muted tnum">{fmtDate(a.day)}, {a.slot} · {a.ref}{a.copies > 1 ? ` · ${a.copies} documents` : ""} · {a.amount ? peso(a.amount) : "quote needed"}</div>
                     <div className="mt-1 break-words text-sm">{a.client_name} · <span className="select-all">{a.client_email}</span> · <span className="select-all tnum">{a.client_phone}</span></div>
                     {a.purpose && <div className="mt-1 text-sm">{a.purpose.startsWith("Document:") ? a.purpose : `For: ${a.purpose}`}</div>}
                     {review.length > 0 && (
@@ -552,7 +589,10 @@ function StaffDashboard({ profile }: { profile: Profile }) {
                       : <Button size="sm" variant="outline" onClick={() => setEditing({ appt: a, draft: null })}><FilePen />Draft affidavit</Button>)}
                     {view === "upcoming" && <Button size="sm" variant="ghost" onClick={() => setStatus(a, "Cancelled")}>Cancel</Button>}
                   </div>
+                </div>
+                  )}
                 </Card>
+                </div>
                 );
               })}
             </div>
