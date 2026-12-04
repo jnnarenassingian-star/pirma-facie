@@ -516,10 +516,12 @@ function StaffDashboard({ profile }: { profile: Profile }) {
                     {a.status === "Pending" && review.length === 0 && ["Notarization", "Deed of absolute sale"].includes(a.service_name) && <div className="mt-2 text-sm text-cream-dim">No pages uploaded.</div>}
                     {apptDrafts.length > 0 && (
                       <div className="mt-3 rounded-2xl bg-navy/[0.04] p-3">
-                        <div className="text-xs font-semibold uppercase tracking-wide text-cream-dim">Affidavit drafts</div>
+                        <div className="text-xs font-semibold uppercase tracking-wide text-cream-dim">Affidavit drafts · tap to open</div>
                         <ul className="mt-2 grid gap-1.5">{apptDrafts.map((d) => (
-                          <li key={d.id}><button type="button" onClick={() => setEditing({ appt: a, draft: d })} className="flex min-w-0 items-center gap-2 text-left text-sm font-medium text-burgundy underline-offset-4 hover:underline"><FilePen className="size-4 shrink-0 text-gold" /><span className="truncate">{templateById(d.template).name}</span>{d.shared && <Badge tone="ok">Shared</Badge>}</button></li>
-                        ))}</ul>
+                          <li key={d.id}><button type="button" onClick={() => setEditing({ appt: a, draft: d })} className="flex min-w-0 items-center gap-2 text-left text-sm font-medium text-burgundy underline-offset-4 hover:underline"><FilePen className="size-4 shrink-0 text-gold" /><span className="truncate">{templateById(d.template).name}</span>{d.shared ? <Badge tone="ok">Shared</Badge> : <Badge tone="wait">Not shared yet</Badge>}</button></li>
+                        ))}
+                        <li><button type="button" onClick={() => setEditing({ appt: a, draft: null })} className="text-sm text-cream-muted underline-offset-4 hover:underline">+ Start another draft</button></li>
+                        </ul>
                       </div>
                     )}
                     {notarized.length > 0 && (
@@ -542,7 +544,9 @@ function StaffDashboard({ profile }: { profile: Profile }) {
                         <input type="file" multiple accept=".pdf,image/*" className="sr-only" onChange={(e) => { uploadNotarized(a, e.target.files); e.target.value = ""; }} />
                       </label>
                     )}
-                    <Button size="sm" variant="outline" onClick={() => setEditing({ appt: a, draft: null })}><FilePen />Draft affidavit</Button>
+                    {apptDrafts.length
+                      ? <Button size="sm" variant="pop" onClick={() => setEditing({ appt: a, draft: apptDrafts[0] })}><FilePen />Open {apptDrafts[0].shared ? "draft" : "client's details"}</Button>
+                      : <Button size="sm" variant="outline" onClick={() => setEditing({ appt: a, draft: null })}><FilePen />Draft affidavit</Button>}
                     {view === "upcoming" && <Button size="sm" variant="ghost" onClick={() => setStatus(a, "Cancelled")}>Cancel</Button>}
                   </div>
                 </Card>
