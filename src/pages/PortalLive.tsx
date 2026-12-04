@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
-import { CalendarDays, Download, FileText, Inbox, LogOut, Mail, MessageCircle, Receipt, Search, Send, Upload } from "lucide-react";
+import { Stamp, CalendarDays, Download, FileText, Inbox, LogOut, Mail, MessageCircle, Receipt, Search, Send, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/field";
@@ -205,7 +205,7 @@ function ClientDashboard({ profile }: { profile: Profile }) {
           )}
         </TabsContent>
         <TabsContent value="messages" className="mt-6"><Conversation clientId={profile.id} me={profile.id} title="Pirma Facie office" /></TabsContent>
-        <TabsContent value="documents" className="mt-6"><NotarizedCopies /><ClientDocs profile={profile} rows={docs.rows} reload={docs.reload} /></TabsContent>
+        <TabsContent value="documents" className="mt-6"><ClientDocs profile={profile} rows={docs.rows} reload={docs.reload} /></TabsContent>
         <TabsContent value="payments" className="mt-6">
           {(appts ?? []).filter((a) => !a.paid && a.amount > 0 && !a.pay_ref && !a.pay_receipt && a.status !== "Cancelled").map((a) => (
             <Card key={a.id} className="mb-4 p-5">
@@ -248,20 +248,33 @@ function Payments({ rows, staff }: { rows: LiveAppt[]; staff?: boolean }) {
   );
 }
 
-function NotarizedCopies() {
-  const { rows } = useBookingFiles();
-  const mine = rows.filter((f) => f.kind === "notarized");
-  if (!mine.length) return null;
+/** The office's own copies of notarized documents, grouped by month for the monthly compliance report. */
+function NotarialRecords({ files, appts }: { files: BookingFile[]; appts: LiveAppt[] }) {
+  const copies = files.filter((f) => f.kind === "notarized");
+  if (!copies.length) return <EmptyPlate label="no records yet" title="No notarized copies yet" text="Open a confirmed or past booking under Appointments and tap Upload notarized copy. It's saved here, by month, for your records." />;
+  const byRef = new Map(appts.map((a) => [a.ref, a]));
+  const months = new Map<string, BookingFile[]>();
+  for (const f of copies) { const k = f.created_at.slice(0, 7); months.set(k, [...(months.get(k) ?? []), f]); }
   return (
-    <Card className="mb-6 p-5">
-      <div className="eyebrow">Notarized copies from the office</div>
-      <ul className="mt-3 grid gap-2">{mine.map((f) => (
-        <li key={f.id} className="flex items-center justify-between gap-3 rounded-2xl bg-navy/[0.04] px-4 py-3">
-          <span className="flex min-w-0 items-center gap-2 text-sm"><FileText className="size-4 shrink-0 text-gold" /><span className="truncate">{f.name}</span><span className="shrink-0 font-mono text-xs text-cream-dim">{f.appointment_ref}</span></span>
-          <Button size="sm" variant="outline" onClick={() => openBookingFile(f.path, f.name)}><Download />Download</Button>
-        </li>
-      ))}</ul>
-    </Card>
+    <div className="grid gap-5">
+      <p className="text-sm text-cream-muted">Only you can see these. Grouped by the month they were uploaded.</p>
+      {[...months.entries()].map(([m, list]) => (
+        <Card key={m} className="p-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className="text-xl font-bold">{new Date(m + "-01T00:00:00").toLocaleDateString("en-PH", { month: "long", year: "numeric" })}</h3>
+            <span className="text-sm text-cream-dim tnum">{list.length} file{list.length > 1 ? "s" : ""}</span>
+          </div>
+          <ul className="mt-3 grid gap-2">{list.map((f) => { const a = byRef.get(f.appointment_ref); return (
+            <li key={f.id} className="flex items-center justify-between gap-3 rounded-2xl bg-navy/[0.04] px-4 py-3">
+              <div className="min-w-0">
+                <div className="flex min-w-0 items-center gap-2 text-sm font-medium"><FileText className="size-4 shrink-0 text-gold" /><span className="truncate">{f.name}</span></div>
+                <div className="mt-0.5 text-xs text-cream-dim tnum">{f.appointment_ref}{a ? ` · ${a.client_name} · ${fmtDate(a.day)}` : ""} · uploaded {fmtDate(f.created_at.slice(0, 10))}</div>
+              </div>
+              <Button size="sm" variant="outline" onClick={() => openBookingFile(f.path, f.name)}><Download />Save</Button>
+            </li>); })}</ul>
+        </Card>
+      ))}
+    </div>
   );
 }
 
@@ -402,7 +415,7 @@ function StaffDashboard({ profile }: { profile: Profile }) {
       if (ins.error) toast.error(`Couldn't save ${f.name}`); else ok++;
     }
     setUploading(null); bfiles.reload();
-    if (ok) toast.success("Notarized copy uploaded", { description: `${a.client_name} can download it from their client portal.` });
+    if (ok) toast.success("Saved to your notarial records", { description: "Only you can see it. Find it under Records." });
   };
   const markPaid = async (a: LiveAppt) => {
     const { error } = await sb.from("appointments").update({ paid: true }).eq("id", a.id);
@@ -434,9 +447,11 @@ function StaffDashboard({ profile }: { profile: Profile }) {
             <TabsTrigger value="appointments"><CalendarDays />Appointments</TabsTrigger>
             <TabsTrigger value="documents"><FileText />Documents</TabsTrigger>
             <TabsTrigger value="payments"><Receipt />Payments</TabsTrigger>
+            <TabsTrigger value="records"><Stamp />Records</TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="inbox" className="mt-6"><StaffInbox me={profile.id} /></TabsContent>
+        <TabsContent value="records" className="mt-6"><NotarialRecords files={bfiles.rows} appts={appts ?? []} /></TabsContent>
         <TabsContent value="appointments" className="mt-6">
           <div className="mb-4 flex gap-2" role="radiogroup" aria-label="Which appointments">
             {([["upcoming", `Upcoming (${upcoming.length})`], ["past", "Past 30 days"]] as const).map(([v, t]) => (
@@ -468,7 +483,7 @@ function StaffDashboard({ profile }: { profile: Profile }) {
                     {a.status === "Pending" && review.length === 0 && ["Notarization", "Deed of absolute sale"].includes(a.service_name) && <div className="mt-2 text-sm text-cream-dim">No pages uploaded.</div>}
                     {notarized.length > 0 && (
                       <div className="mt-3 rounded-2xl bg-emerald-600/[0.07] p-3">
-                        <div className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Notarized copy sent to client</div>
+                        <div className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Notarized copy in your records</div>
                         <ul className="mt-2 grid gap-1.5">{notarized.map((f) => (
                           <li key={f.id}><button type="button" onClick={() => openBookingFile(f.path)} className="flex min-w-0 items-center gap-2 text-left text-sm font-medium text-burgundy underline-offset-4 hover:underline"><FileText className="size-4 shrink-0 text-gold" /><span className="truncate">{f.name}</span></button></li>
                         ))}</ul>
@@ -482,7 +497,7 @@ function StaffDashboard({ profile }: { profile: Profile }) {
                     {!a.paid && a.amount > 0 && <Button size="sm" variant="outline" onClick={() => markPaid(a)}>Mark paid</Button>}
                     {a.status !== "Pending" && (
                       <label className={cn("inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-navy/15 px-4 text-sm font-medium transition-colors duration-150 hover:bg-navy/[0.06]", uploading === a.ref && "pointer-events-none opacity-60")}>
-                        <Upload className="size-4" />{uploading === a.ref ? "Uploading…" : "Upload notarized copy"}
+                        <Upload className="size-4" />{uploading === a.ref ? "Uploading…" : notarized.length ? "Add another copy" : "Upload notarized copy"}
                         <input type="file" multiple accept=".pdf,image/*" className="sr-only" onChange={(e) => { uploadNotarized(a, e.target.files); e.target.value = ""; }} />
                       </label>
                     )}
