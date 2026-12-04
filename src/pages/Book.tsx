@@ -43,7 +43,8 @@ export default function Book({ param }: { param?: string }) {
   const total = quote ? 0 : (service.price ?? 0) * (perDoc ? copies : 1);
   const payMethod: Pay = quote ? "desk" : supabase && pay === "card" ? "gcash" : pay;
   const asksSigners = ["notarize", "draft", "deed"].includes(service.id);
-  const docOk = (!perDoc || (docTypesSel.length > 0 && (!docTypesSel.includes("Other") || otherDoc.trim().length > 1))) && (!asksSigners || signersInPh !== null);
+  const needsUpload = ["notarize", "deed"].includes(service.id);
+  const docOk = (!perDoc || (docTypesSel.length > 0 && (!docTypesSel.includes("Other") || otherDoc.trim().length > 1))) && (!asksSigners || signersInPh !== null) && (!needsUpload || files.length > 0);
   const docLabel = docTypesSel.map((d) => (d === "Other" ? otherDoc.trim() : d.replace(/ \(.*\)$/, ""))).filter(Boolean).join(", ");
   const signersLabel = asksSigners && signersInPh ? (signersInPh === "yes" ? "Signatories: all in the Philippines" : "Signatories: some are abroad") : "";
   const purposeFull = [perDoc && docLabel ? `Document: ${docLabel}` : "", signersLabel, form.purpose.trim()].filter(Boolean).join(" · ");
@@ -63,6 +64,18 @@ export default function Book({ param }: { param?: string }) {
       setSaving(false);
       if (error || !data?.[0]) { toast.error("Booking not saved", { description: error?.message.replace(/^.*?: /, "") ?? "Please try again." }); return; }
       const r = data[0] as { ref: string; amount: number; status: Appt["status"] };
+      if (files.length) {
+        setSaving(true);
+        let failed = 0;
+        for (const f of files) {
+          const path = `${r.ref}/review/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, "_").slice(-80)}`;
+          const up = await supabase.storage.from("booking-files").upload(path, f, { contentType: f.type || undefined });
+          const at = up.error ? up : await supabase.rpc("attach_booking_file", { p_ref: r.ref, p_email: form.email, p_path: path, p_name: f.name, p_type: (f.name.split(".").pop() || "").toUpperCase(), p_size: f.size });
+          if (at.error) failed++;
+        }
+        setSaving(false);
+        if (failed) toast.error(`${failed} file${failed > 1 ? "s" : ""} didn't upload`, { description: "Your booking is saved. Please send the pages through the client portal or Viber." });
+      }
       setDone({ id: r.ref, service: service.name, date: day, time: time!, status: r.status, paid: false, amount: r.amount, method: payMethod === "gcash" && r.amount > 0 ? "qr" : undefined });
       toast.success("Booking received", { description: when });
       return;
@@ -179,10 +192,11 @@ export default function Book({ param }: { param?: string }) {
                   )}
                   <div className="sm:col-span-2"><Label htmlFor="b-purpose">What is the document for? <span className="font-normal text-cream-dim">(optional)</span></Label><Input id="b-purpose" value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} placeholder="e.g. Bank requirement, LTO transfer, visa application" /></div>
                   <div className="sm:col-span-2">
-                    <Label htmlFor="b-files">Upload your documents (optional)</Label>
+                    <Label htmlFor="b-files">{needsUpload ? <>Upload your document <span className="text-burgundy">*</span></> : "Upload your documents (optional)"}</Label>
+                    {needsUpload && <p className="-mt-1 mb-2 text-sm text-cream-dim">A clear photo or PDF of every page, including the page for the notary. We only use it to check that the document is complete, and we delete it once your booking is confirmed.</p>}
                     <label htmlFor="b-files" className="flex cursor-pointer flex-col items-center gap-2 rounded-xl2 border border-dashed border-navy/20 px-4 py-6 text-center text-sm text-cream-muted transition-colors duration-150 hover:border-navy/40 hover:bg-navy/[0.03]">
-                      <Upload className="size-5" /> Drop PDFs or photos here, or tap to choose. We review them before you arrive.
-                      <input id="b-files" type="file" multiple accept=".pdf,image/*,.doc,.docx" className="sr-only" onChange={(e) => setFiles([...files, ...Array.from(e.target.files ?? [])])} />
+                      <Upload className="size-5" /> {needsUpload ? "Tap to add photos or a PDF of all the pages." : "Drop PDFs or photos here, or tap to choose. We review them before you arrive."}
+                      <input id="b-files" type="file" multiple accept=".pdf,image/*,.doc,.docx" className="sr-only" onChange={(e) => { const add = Array.from(e.target.files ?? []); const big = add.filter((f) => f.size > 20 * 1024 * 1024); if (big.length) toast.error("Some files are over 20 MB", { description: big.map((f) => f.name).join(", ") }); setFiles([...files, ...add.filter((f) => f.size <= 20 * 1024 * 1024)]); e.target.value = ""; }} />
                     </label>
                     {files.length > 0 && (
                       <ul className="mt-3 space-y-2">{files.map((f, i) => (
@@ -235,10 +249,10 @@ export default function Book({ param }: { param?: string }) {
               <div className="lg:hidden"><MobileSummary>{summary}</MobileSummary></div>
               {step < 3
                 ? <Button variant="pop" size="lg" disabled={!canNext} onClick={() => move(1)}>Continue <ArrowRight /></Button>
-                : <Button variant="pop" size="lg" disabled={!agreeRefund || saving} onClick={confirm}>{quote ? "Request appointment" : payMethod === "desk" ? "Reserve slot" : supabase ? "Book and pay by QR" : `Pay ${peso(total)}`}</Button>}
+                : <Button variant="pop" size="lg" disabled={!agreeRefund || saving} onClick={confirm}>{saving ? "Saving…" : quote ? "Request appointment" : payMethod === "desk" ? "Reserve slot" : supabase ? "Book and pay by QR" : `Pay ${peso(total)}`}</Button>}
             </div>
           </div>
-          {step === 2 && !canNext && <p className="mt-2 text-right text-sm text-cream-dim">{!docOk ? "Answer the document questions, fill in your details, and tick the box to continue." : "Fill in your name, email and mobile number, and tick the box to continue."}</p>}
+          {step === 2 && !canNext && <p className="mt-2 text-right text-sm text-cream-dim">{!docOk ? (needsUpload && !files.length ? "Upload your document, answer the questions above, and tick the box to continue." : "Answer the document questions, fill in your details, and tick the box to continue.") : "Fill in your name, email and mobile number, and tick the box to continue."}</p>}
         </div>
         <aside className="sticky top-24 hidden lg:block">{summary}</aside>
       </div>

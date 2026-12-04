@@ -114,6 +114,25 @@ function useAppointments(staff: boolean) {
   return { rows, reload: load };
 }
 
+type BookingFile = { id: string; appointment_ref: string; kind: "review" | "notarized"; name: string; path: string; file_type: string | null; size_bytes: number | null; created_at: string };
+
+function useBookingFiles() {
+  const [rows, setRows] = useState<BookingFile[]>([]);
+  const load = useCallback(async () => {
+    const { data } = await sb.from("booking_files").select("*").order("created_at", { ascending: false }).limit(500);
+    setRows((data as BookingFile[]) ?? []);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  return { rows, reload: load };
+}
+
+async function openBookingFile(path: string, download?: string) {
+  const w = download ? null : window.open("", "_blank");
+  const { data, error } = await sb.storage.from("booking-files").createSignedUrl(path, 300, download ? { download } : undefined);
+  if (error || !data) { w?.close(); toast.error("Couldn't open the file"); return; }
+  if (w) w.location.href = data.signedUrl; else location.href = data.signedUrl;
+}
+
 function useDocuments() {
   const [rows, setRows] = useState<LiveDoc[] | null>(null);
   const load = useCallback(async () => {
@@ -186,7 +205,7 @@ function ClientDashboard({ profile }: { profile: Profile }) {
           )}
         </TabsContent>
         <TabsContent value="messages" className="mt-6"><Conversation clientId={profile.id} me={profile.id} title="Pirma Facie office" /></TabsContent>
-        <TabsContent value="documents" className="mt-6"><ClientDocs profile={profile} rows={docs.rows} reload={docs.reload} /></TabsContent>
+        <TabsContent value="documents" className="mt-6"><NotarizedCopies /><ClientDocs profile={profile} rows={docs.rows} reload={docs.reload} /></TabsContent>
         <TabsContent value="payments" className="mt-6">
           {(appts ?? []).filter((a) => !a.paid && a.amount > 0 && !a.pay_ref && !a.pay_receipt && a.status !== "Cancelled").map((a) => (
             <Card key={a.id} className="mb-4 p-5">
@@ -226,6 +245,23 @@ function Payments({ rows, staff }: { rows: LiveAppt[]; staff?: boolean }) {
           </tr>))}</tbody>
       </table>
     </div>
+  );
+}
+
+function NotarizedCopies() {
+  const { rows } = useBookingFiles();
+  const mine = rows.filter((f) => f.kind === "notarized");
+  if (!mine.length) return null;
+  return (
+    <Card className="mb-6 p-5">
+      <div className="eyebrow">Notarized copies from the office</div>
+      <ul className="mt-3 grid gap-2">{mine.map((f) => (
+        <li key={f.id} className="flex items-center justify-between gap-3 rounded-2xl bg-navy/[0.04] px-4 py-3">
+          <span className="flex min-w-0 items-center gap-2 text-sm"><FileText className="size-4 shrink-0 text-gold" /><span className="truncate">{f.name}</span><span className="shrink-0 font-mono text-xs text-cream-dim">{f.appointment_ref}</span></span>
+          <Button size="sm" variant="outline" onClick={() => openBookingFile(f.path, f.name)}><Download />Download</Button>
+        </li>
+      ))}</ul>
+    </Card>
   );
 }
 
@@ -338,9 +374,35 @@ function Conversation({ clientId, me, title }: { clientId: string; me: string; t
 function StaffDashboard({ profile }: { profile: Profile }) {
   const { rows: appts, reload } = useAppointments(true);
   const docs = useDocuments();
+  const bfiles = useBookingFiles();
+  const [view, setView] = useState<"upcoming" | "past">("upcoming");
+  const [uploading, setUploading] = useState<string | null>(null);
   const setStatus = async (a: LiveAppt, status: LiveAppt["status"]) => {
     const { error } = await sb.from("appointments").update({ status }).eq("id", a.id);
-    if (error) toast.error("Couldn't update"); else { toast.success(`${a.ref} marked ${status.toLowerCase()}`); reload(); }
+    if (error) { toast.error("Couldn't update"); return; }
+    let note: string | undefined;
+    // The client's pages are only for checking the document before the visit: delete them once confirmed.
+    const review = bfiles.rows.filter((f) => f.appointment_ref === a.ref && f.kind === "review");
+    if (status === "Confirmed" && review.length) {
+      const rm = await sb.storage.from("booking-files").remove(review.map((f) => f.path));
+      if (!rm.error) { await sb.from("booking_files").delete().eq("appointment_ref", a.ref).eq("kind", "review"); note = "The uploaded pages were deleted."; }
+      else note = "The uploaded pages couldn't be deleted. Please try again.";
+    }
+    toast.success(`${a.ref} marked ${status.toLowerCase()}`, { description: note }); reload(); bfiles.reload();
+  };
+  const uploadNotarized = async (a: LiveAppt, list: FileList | null) => {
+    if (!list?.length) return; setUploading(a.ref);
+    let ok = 0;
+    for (const f of Array.from(list)) {
+      if (f.size > 20 * 1024 * 1024) { toast.error(`${f.name} is over 20 MB`); continue; }
+      const path = `${a.ref}/notarized/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, "_").slice(-80)}`;
+      const up = await sb.storage.from("booking-files").upload(path, f, { contentType: f.type || undefined });
+      if (up.error) { toast.error(`Couldn't upload ${f.name}`); continue; }
+      const ins = await sb.from("booking_files").insert({ appointment_ref: a.ref, kind: "notarized", name: f.name, path, file_type: (f.name.split(".").pop() || "").toUpperCase(), size_bytes: f.size });
+      if (ins.error) toast.error(`Couldn't save ${f.name}`); else ok++;
+    }
+    setUploading(null); bfiles.reload();
+    if (ok) toast.success("Notarized copy uploaded", { description: `${a.client_name} can download it from their client portal.` });
   };
   const markPaid = async (a: LiveAppt) => {
     const { error } = await sb.from("appointments").update({ paid: true }).eq("id", a.id);
@@ -352,6 +414,8 @@ function StaffDashboard({ profile }: { profile: Profile }) {
   };
   const today = ymd(new Date());
   const upcoming = (appts ?? []).filter((a) => a.day >= today && a.status !== "Cancelled").sort((a, b) => (a.day + a.slot).localeCompare(b.day + b.slot));
+  const past = (appts ?? []).filter((a) => a.day < today && a.status !== "Cancelled").sort((a, b) => (b.day + b.slot).localeCompare(a.day + a.slot));
+  const shown = view === "upcoming" ? upcoming : past;
   return (
     <div className="container-pf pt-10 sm:pt-14">
       <Header eyebrow="Office" title="Today at Pirma Facie" />
@@ -374,25 +438,59 @@ function StaffDashboard({ profile }: { profile: Profile }) {
         </div>
         <TabsContent value="inbox" className="mt-6"><StaffInbox me={profile.id} /></TabsContent>
         <TabsContent value="appointments" className="mt-6">
-          {upcoming.length === 0 ? <EmptyPlate label="calendar clear" title="No upcoming appointments" text="New bookings appear here as soon as clients make them." /> : (
+          <div className="mb-4 flex gap-2" role="radiogroup" aria-label="Which appointments">
+            {([["upcoming", `Upcoming (${upcoming.length})`], ["past", "Past 30 days"]] as const).map(([v, t]) => (
+              <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
+                className={cn("h-10 rounded-full border px-4 text-sm font-medium transition-colors duration-150", view === v ? "border-cream bg-navy text-paper" : "border-navy/15 hover:bg-navy/[0.06]")}>{t}</button>
+            ))}
+          </div>
+          {shown.length === 0 ? (view === "upcoming" ? <EmptyPlate label="calendar clear" title="No upcoming appointments" text="New bookings appear here as soon as clients make them." /> : <p className="text-cream-muted">No appointments in the past 30 days.</p>) : (
             <div className="grid gap-3">
-              {upcoming.map((a) => (
-                <Card key={a.id} className="grid gap-3 p-5 sm:grid-cols-[1fr_auto] sm:items-center">
+              {shown.map((a) => {
+                const files = bfiles.rows.filter((f) => f.appointment_ref === a.ref);
+                const review = files.filter((f) => f.kind === "review");
+                const notarized = files.filter((f) => f.kind === "notarized");
+                return (
+                <Card key={a.id} className="grid gap-3 p-5 sm:grid-cols-[1fr_auto] sm:items-start">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{a.service_name}</span><Badge tone={apptTone[a.status]}>{a.status}</Badge>{a.paid && <Badge tone="ok">Paid</Badge>}{!a.paid && a.pay_receipt && <Badge tone="info">Receipt sent</Badge>}{!a.paid && a.pay_ref && <Badge tone="info">GCash ref {a.pay_ref}</Badge>}<Badge>{a.mode}</Badge></div>
                     <div className="mt-1 text-sm text-cream-muted tnum">{fmtDate(a.day)}, {a.slot} · {a.ref}{a.copies > 1 ? ` · ${a.copies} documents` : ""} · {a.amount ? peso(a.amount) : "quote needed"}</div>
                     <div className="mt-1 break-words text-sm">{a.client_name} · <span className="select-all">{a.client_email}</span> · <span className="select-all tnum">{a.client_phone}</span></div>
                     {a.purpose && <div className="mt-1 text-sm">{a.purpose.startsWith("Document:") ? a.purpose : `For: ${a.purpose}`}</div>}
+                    {review.length > 0 && (
+                      <div className="mt-3 rounded-2xl bg-navy/[0.04] p-3">
+                        <div className="text-xs font-semibold uppercase tracking-wide text-cream-dim">Pages to check ({review.length}) · deleted when you confirm</div>
+                        <ul className="mt-2 grid gap-1.5">{review.map((f) => (
+                          <li key={f.id}><button type="button" onClick={() => openBookingFile(f.path)} className="flex min-w-0 items-center gap-2 text-left text-sm font-medium text-burgundy underline-offset-4 hover:underline"><FileText className="size-4 shrink-0 text-gold" /><span className="truncate">{f.name}</span></button></li>
+                        ))}</ul>
+                      </div>
+                    )}
+                    {a.status === "Pending" && review.length === 0 && ["Notarization", "Deed of absolute sale"].includes(a.service_name) && <div className="mt-2 text-sm text-cream-dim">No pages uploaded.</div>}
+                    {notarized.length > 0 && (
+                      <div className="mt-3 rounded-2xl bg-emerald-600/[0.07] p-3">
+                        <div className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Notarized copy sent to client</div>
+                        <ul className="mt-2 grid gap-1.5">{notarized.map((f) => (
+                          <li key={f.id}><button type="button" onClick={() => openBookingFile(f.path)} className="flex min-w-0 items-center gap-2 text-left text-sm font-medium text-burgundy underline-offset-4 hover:underline"><FileText className="size-4 shrink-0 text-gold" /><span className="truncate">{f.name}</span></button></li>
+                        ))}</ul>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2 sm:max-w-[260px] sm:justify-end">
                     {a.status === "Pending" && <Button size="sm" variant="pop" onClick={() => setStatus(a, "Confirmed")}>Confirm</Button>}
                     {a.status === "Confirmed" && <Button size="sm" variant="outline" onClick={() => setStatus(a, "Completed")}>Done</Button>}
                     {!a.paid && a.pay_receipt && <ReceiptButton path={a.pay_receipt} />}
                     {!a.paid && a.amount > 0 && <Button size="sm" variant="outline" onClick={() => markPaid(a)}>Mark paid</Button>}
-                    <Button size="sm" variant="ghost" onClick={() => setStatus(a, "Cancelled")}>Cancel</Button>
+                    {a.status !== "Pending" && (
+                      <label className={cn("inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-navy/15 px-4 text-sm font-medium transition-colors duration-150 hover:bg-navy/[0.06]", uploading === a.ref && "pointer-events-none opacity-60")}>
+                        <Upload className="size-4" />{uploading === a.ref ? "Uploading…" : "Upload notarized copy"}
+                        <input type="file" multiple accept=".pdf,image/*" className="sr-only" onChange={(e) => { uploadNotarized(a, e.target.files); e.target.value = ""; }} />
+                      </label>
+                    )}
+                    {view === "upcoming" && <Button size="sm" variant="ghost" onClick={() => setStatus(a, "Cancelled")}>Cancel</Button>}
                   </div>
                 </Card>
-              ))}
+                );
+              })}
             </div>
           )}
         </TabsContent>
