@@ -5,10 +5,10 @@ export type Service = {
 };
 
 export const services: Service[] = [
-  { id: "notarize", name: "Notarization", category: "Notarial", price: 300, unit: "per document", minutes: 30,
+  { id: "notarize", name: "Notarization", category: "Notarial", price: 300, unit: "per type of document", minutes: 30,
     blurb: "Notarization of affidavits, special powers of attorney and contracts of lease you already have.",
     bring: ["The copies you need, plus 2 extra copies for the notary, all unsigned", "A valid government ID"] },
-  { id: "draft", name: "Drafting and notarization", category: "Drafting", price: 600, unit: "per document", minutes: 60,
+  { id: "draft", name: "Drafting and notarization", category: "Drafting", price: 600, unit: "per type of document", minutes: 60,
     blurb: "We draft your affidavit, SPA or contract of lease, then notarize it in the same visit.",
     bring: ["The copies you need plus 2 extra for the notary, once the draft is final (we can print for you)", "A valid government ID", "The details the document should state"] },
   { id: "deed", name: "Deed of absolute sale", category: "Drafting", price: null, minutes: 60,

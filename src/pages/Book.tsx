@@ -19,8 +19,10 @@ const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const steps = ["Service", "Date and time", "Your details", "Payment"] as const;
 type Pay = "gcash" | "card" | "desk";
 const ease = [0.22, 1, 0.36, 1] as const;
-const docTypes = ["Affidavit (e.g. of loss, of support)", "Joint affidavit", "Special power of attorney (SPA)", "General power of attorney", "Deed of sale (vehicle or personal property)", "Deed of donation", "Contract or agreement (lease, employment, loan)", "Waiver or quitclaim", "Undertaking or acknowledgment", "Sworn statement or certification", "More than one type", "Other"];
-const multiDoc = "More than one type";
+const docTypes = ["Affidavit (e.g. of loss, of support)", "Joint affidavit", "Special power of attorney (SPA)", "General power of attorney", "Deed of sale (vehicle or personal property)", "Deed of donation", "Contract or agreement (lease, employment, loan)", "Waiver or quitclaim", "Undertaking or acknowledgment", "Sworn statement or certification", "Other"];
+type DocEntry = { type: string; other: string; inPh: "" | "yes" | "no"; copies: number };
+const newDoc = (): DocEntry => ({ type: "", other: "", inPh: "", copies: 1 });
+const docName = (d: DocEntry) => (d.type === "Other" ? d.other.trim() : d.type.replace(/ \(.*\)$/, ""));
 
 export default function Book({ param }: { param?: string }) {
   const [step, setStep] = useState(param && services.some((s) => s.id === param) ? 1 : 0);
@@ -28,13 +30,13 @@ export default function Book({ param }: { param?: string }) {
   const [serviceId, setServiceId] = useState(param && services.some((s) => s.id === param) ? param : "notarize");
   const [date, setDate] = useState<Date | null>(null);
   const [time, setTime] = useState<string | null>(null);
-  const [copies, setCopies] = useState(1);
+  const [docs, setDocs] = useState<DocEntry[]>([newDoc()]);
+  const setDoc = (i: number, patch: Partial<DocEntry>) => setDocs((all) => all.map((d, j) => (j === i ? { ...d, ...patch } : d)));
   const [files, setFiles] = useState<File[]>([]);
   const [pay, setPay] = useState<Pay>("gcash");
   const [done, setDone] = useState<Appt | null>(null);
   const [form, setForm] = useState({ name: "", email: "", phone: "", idType: "PhilSys ID", purpose: "", notes: "", agree: false });
-  const [docTypesSel, setDocTypesSel] = useState<string[]>([]);
-  const [otherDoc, setOtherDoc] = useState("");
+
   const [tplId, setTplId] = useState<string>("");
   const [tplValues, setTplValues] = useState<Record<string, string>>({});
   const [signersInPh, setSignersInPh] = useState<"yes" | "no" | null>(null);
@@ -42,17 +44,19 @@ export default function Book({ param }: { param?: string }) {
   const [agreeRefund, setAgreeRefund] = useState(false);
 
   const service = services.find((s) => s.id === serviceId)!;
-  const perDoc = service.unit === "per document";
+  const perDoc = service.unit === "per type of document";
+  const copies = perDoc ? docs.length : 1;
   const quote = service.price === null;
   const total = quote ? 0 : (service.price ?? 0) * (perDoc ? copies : 1);
   const payFirst = payFirstServices.includes(service.id);
   const payMethod: Pay = quote ? "desk" : supabase && (pay === "card" || payFirst) ? "gcash" : pay;
   const asksSigners = ["notarize", "draft", "deed"].includes(service.id);
   const needsUpload = ["notarize", "deed"].includes(service.id);
-  const docOk = (!perDoc || (docTypesSel.length > 0 && (!(docTypesSel.includes("Other") || docTypesSel.includes(multiDoc)) || otherDoc.trim().length > 1))) && (!asksSigners || signersInPh !== null) && (!needsUpload || files.length > 0);
-  const docLabel = docTypesSel.map((d) => (d === "Other" || d === multiDoc ? otherDoc.trim() : d.replace(/ \(.*\)$/, ""))).filter(Boolean).join(", ");
-  const signersLabel = asksSigners && signersInPh ? (signersInPh === "yes" ? "Signatories: all in the Philippines" : "Signatories: some are abroad") : "";
-  const purposeFull = [perDoc && docLabel ? `Document: ${docLabel}` : "", signersLabel, form.purpose.trim()].filter(Boolean).join(" · ");
+  const docsOk = !perDoc || docs.every((d) => d.type && (d.type !== "Other" || d.other.trim().length > 1) && d.inPh);
+  const docOk = docsOk && (perDoc || !asksSigners || signersInPh !== null) && (!needsUpload || files.length > 0);
+  const docLabel = perDoc ? docs.map((d, i) => `${docs.length > 1 ? `(${i + 1}) ` : ""}${docName(d)}, ${d.copies} cop${d.copies > 1 ? "ies" : "y"}, ${d.inPh === "yes" ? "all signatories in PH" : "a signatory is abroad"}`).join("; ") : "";
+  const signersLabel = !perDoc && asksSigners && signersInPh ? (signersInPh === "yes" ? "Signatories: all in the Philippines" : "Signatories: some are abroad") : "";
+  const purposeFull = [docLabel ? `Document: ${docLabel}` : "", signersLabel, form.purpose.trim()].filter(Boolean).join(" · ");
   const canNext = [true, !!(date && time), !!(form.name && /\S+@\S+\.\S+/.test(form.email) && form.phone && form.agree && docOk), true][step];
 
   const move = (d: number) => { setDir(d); setStep((s) => Math.max(0, Math.min(3, s + d))); };
@@ -145,16 +149,47 @@ export default function Book({ param }: { param?: string }) {
                       {["PhilSys ID", "Passport", "Driver's license", "UMID", "PRC ID", "Postal ID", "Other government ID"].map((x) => <option key={x}>{x}</option>)}
                     </Select></div>
                   {perDoc && (
-                    <div className="sm:col-span-2">
-                      <Label>Type of document <span className="text-burgundy">*</span></Label>
-                      <Select aria-label="Type of document" value={docTypesSel[0] ?? ""} onChange={(e) => setDocTypesSel(e.target.value ? [e.target.value] : [])}>
-                        <option value="" disabled>Choose the type of document</option>
-                        {docTypes.map((d) => <option key={d} value={d}>{d}</option>)}
-                      </Select>
-                      {(docTypesSel.includes("Other") || docTypesSel.includes(multiDoc)) && <Input className="mt-3" aria-label={docTypesSel.includes("Other") ? "Other type of document" : "List the types of documents"} value={otherDoc} onChange={(e) => setOtherDoc(e.target.value)} placeholder={docTypesSel.includes("Other") ? "What document is it?" : "e.g. 2 affidavits of loss and 1 SPA"} />}
+                    <div className="grid gap-3 sm:col-span-2">
+                      <Label>Your documents <span className="text-burgundy">*</span></Label>
+                      <p className="-mt-2 text-sm text-cream-dim">Add one entry for each type of document. {peso(service.price ?? 0)} per type of document.</p>
+                      {docs.map((d, i) => (
+                        <div key={i} className="grid gap-4 rounded-2xl bg-navy/[0.04] p-4">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="text-sm font-semibold">Document {i + 1}</div>
+                            {docs.length > 1 && <button type="button" onClick={() => setDocs((all) => all.filter((_, j) => j !== i))} className="text-sm text-cream-muted underline-offset-4 hover:underline">Remove</button>}
+                          </div>
+                          <div>
+                            <Label htmlFor={`dt-${i}`}>Type of document</Label>
+                            <Select id={`dt-${i}`} value={d.type} onChange={(e) => setDoc(i, { type: e.target.value })}>
+                              <option value="" disabled>Choose the type of document</option>
+                              {docTypes.map((x) => <option key={x} value={x}>{x}</option>)}
+                            </Select>
+                            {d.type === "Other" && <Input className="mt-3" aria-label="Other type of document" value={d.other} onChange={(e) => setDoc(i, { other: e.target.value })} placeholder="What document is it?" />}
+                          </div>
+                          <div>
+                            <Label htmlFor={`ph-${i}`}>Are all the people signing it here in the Philippines?</Label>
+                            <Select id={`ph-${i}`} value={d.inPh} onChange={(e) => setDoc(i, { inPh: e.target.value as DocEntry["inPh"] })}>
+                              <option value="" disabled>Choose an answer</option>
+                              <option value="yes">Yes, all are in the Philippines</option>
+                              <option value="no">No, someone is abroad</option>
+                            </Select>
+                            {d.inPh === "no" && <p className="mt-3 rounded-2xl bg-amber-500/10 p-3 text-sm text-amber-900">Every signatory has to appear in person before the notary. We'll contact you before your visit about the options for anyone abroad. Please list their names and where they are in the notes below.</p>}
+                          </div>
+                          <div>
+                            <Label>Number of copies you need</Label>
+                            <div className="flex items-center gap-3">
+                              <Button variant="glass" size="icon" aria-label="Fewer copies" onClick={() => setDoc(i, { copies: Math.max(1, d.copies - 1) })}>−</Button>
+                              <NumberFlow value={d.copies} className="w-8 text-center font-display text-2xl font-bold tnum" />
+                              <Button variant="glass" size="icon" aria-label="More copies" onClick={() => setDoc(i, { copies: Math.min(50, d.copies + 1) })}>+</Button>
+                            </div>
+                            <p className="mt-2 text-sm text-cream-muted">Bring {d.copies + 2} copies: the {d.copies} you need, plus 2 extra copies for the notary.</p>
+                          </div>
+                        </div>
+                      ))}
+                      {docs.length < 20 && <Button type="button" variant="outline" className="justify-self-start" onClick={() => setDocs((all) => [...all, newDoc()])}>+ Add another type of document</Button>}
                     </div>
                   )}
-                  {asksSigners && (
+                  {asksSigners && !perDoc && (
                     <div className="sm:col-span-2">
                       <Label>Are all the people signing the document here in the Philippines? <span className="text-burgundy">*</span></Label>
                       <Select aria-label="Are all the people signing here in the Philippines?" value={signersInPh ?? ""} onChange={(e) => setSignersInPh((e.target.value || null) as "yes" | "no" | null)}>
@@ -191,17 +226,6 @@ export default function Book({ param }: { param?: string }) {
                           ))}
                         </div>
                       )}
-                    </div>
-                  )}
-                  {perDoc && (
-                    <div className="sm:col-span-2">
-                      <Label>Number of documents</Label>
-                      <div className="flex items-center gap-3">
-                        <Button variant="glass" size="icon" aria-label="Fewer documents" onClick={() => setCopies((c) => Math.max(1, c - 1))}>−</Button>
-                        <NumberFlow value={copies} className="w-8 text-center font-display text-2xl font-bold tnum" />
-                        <Button variant="glass" size="icon" aria-label="More documents" onClick={() => setCopies((c) => Math.min(20, c + 1))}>+</Button>
-                        <span className="text-sm text-cream-muted">{peso(service.price ?? 0)} per document. Bring the number of copies you need, plus 2 extra copies for the notary.</span>
-                      </div>
                     </div>
                   )}
                   {service.modes && (
@@ -296,7 +320,7 @@ function Summary({ service, length, date, time, copies, total, quote, mode, pay 
         <div className="flex justify-between gap-4"><dt className="text-cream-muted">Length</dt><dd className="tnum">{length}</dd></div>
         {mode && <div className="flex justify-between gap-4"><dt className="text-cream-muted">Where</dt><dd>{mode === "Online" ? "Online, video call" : "In person, Pasig City"}</dd></div>}
         <div className="flex justify-between gap-4"><dt className="text-cream-muted">When</dt><dd className="text-right tnum">{date ? `${date.toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric" })}${time ? `, ${time}` : ""}` : "Not chosen yet"}</dd></div>
-        {copies !== undefined && <div className="flex justify-between gap-4"><dt className="text-cream-muted">Documents</dt><dd className="tnum">{copies}</dd></div>}
+        {copies !== undefined && <div className="flex justify-between gap-4"><dt className="text-cream-muted">Types of document</dt><dd className="tnum">{copies}</dd></div>}
         {pay && <div className="flex justify-between gap-4"><dt className="text-cream-muted">Payment</dt><dd>{{ gcash: "GCash", card: "Card", desk: quote ? "After your quote" : "At the office" }[pay]}</dd></div>}
       </dl>
       <div className="mt-5 flex items-baseline justify-between border-t border-navy/10 pt-4">
