@@ -20,8 +20,8 @@ const steps = ["Service", "Date and time", "Your details", "Payment"] as const;
 type Pay = "gcash" | "card" | "desk";
 const ease = [0.22, 1, 0.36, 1] as const;
 const docTypes = ["Affidavit (e.g. of loss, of support)", "Joint affidavit", "Special power of attorney (SPA)", "General power of attorney", "Deed of sale (vehicle or personal property)", "Deed of donation", "Contract or agreement (lease, employment, loan)", "Waiver or quitclaim", "Undertaking or acknowledgment", "Sworn statement or certification", "Other"];
-type DocEntry = { type: string; other: string; inPh: "" | "yes" | "no"; copies: number };
-const newDoc = (): DocEntry => ({ type: "", other: "", inPh: "", copies: 1 });
+type DocEntry = { type: string; other: string; inPh: "" | "yes" | "no"; copies: number; files: File[] };
+const newDoc = (): DocEntry => ({ type: "", other: "", inPh: "", copies: 1, files: [] });
 const docName = (d: DocEntry) => (d.type === "Other" ? d.other.trim() : d.type.replace(/ \(.*\)$/, ""));
 
 export default function Book({ param }: { param?: string }) {
@@ -52,8 +52,10 @@ export default function Book({ param }: { param?: string }) {
   const payMethod: Pay = quote ? "desk" : supabase && (pay === "card" || payFirst) ? "gcash" : pay;
   const asksSigners = ["notarize", "draft", "deed"].includes(service.id);
   const needsUpload = ["notarize", "deed"].includes(service.id);
-  const docsOk = !perDoc || docs.every((d) => d.type && (d.type !== "Other" || d.other.trim().length > 1) && d.inPh);
-  const docOk = docsOk && (perDoc || !asksSigners || signersInPh !== null) && (!needsUpload || files.length > 0);
+  const docsOk = !perDoc || docs.every((d) => d.type && (d.type !== "Other" || d.other.trim().length > 1) && d.inPh && (!needsUpload || d.files.length > 0));
+  const docOk = docsOk && (perDoc || !asksSigners || signersInPh !== null) && (perDoc || !needsUpload || files.length > 0);
+  // Every file to send, labelled with its document when the client filled in per-document cards.
+  const allFiles: { f: File; name: string }[] = perDoc ? docs.flatMap((d, i) => d.files.map((f) => ({ f, name: docs.length > 1 ? `Doc ${i + 1} (${docName(d) || "document"}) - ${f.name}` : f.name }))) : files.map((f) => ({ f, name: f.name }));
   const docLabel = perDoc ? docs.map((d, i) => `${docs.length > 1 ? `(${i + 1}) ` : ""}${docName(d)}, ${d.copies} cop${d.copies > 1 ? "ies" : "y"}, ${d.inPh === "yes" ? "all signatories in PH" : "a signatory is abroad"}`).join("; ") : "";
   const signersLabel = !perDoc && asksSigners && signersInPh ? (signersInPh === "yes" ? "Signatories: all in the Philippines" : "Signatories: some are abroad") : "";
   const purposeFull = [docLabel ? `Document: ${docLabel}` : "", signersLabel, form.purpose.trim()].filter(Boolean).join(" · ");
@@ -78,13 +80,13 @@ export default function Book({ param }: { param?: string }) {
         const dr = await supabase.rpc("submit_booking_draft", { p_ref: r.ref, p_email: form.email, p_template: tplId, p_values: vals });
         if (dr.error) toast.error("Your affidavit details weren't saved", { description: "Your booking is saved. Please send the details in Messages or Viber." });
       }
-      if (files.length) {
+      if (allFiles.length) {
         setSaving(true);
         let failed = 0;
-        for (const f of files) {
+        for (const { f, name } of allFiles) {
           const path = `${r.ref}/review/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, "_").slice(-80)}`;
           const up = await supabase.storage.from("booking-files").upload(path, f, { contentType: f.type || undefined });
-          const at = up.error ? up : await supabase.rpc("attach_booking_file", { p_ref: r.ref, p_email: form.email, p_path: path, p_name: f.name, p_type: (f.name.split(".").pop() || "").toUpperCase(), p_size: f.size });
+          const at = up.error ? up : await supabase.rpc("attach_booking_file", { p_ref: r.ref, p_email: form.email, p_path: path, p_name: name, p_type: (f.name.split(".").pop() || "").toUpperCase(), p_size: f.size });
           if (at.error) failed++;
         }
         setSaving(false);
@@ -100,7 +102,7 @@ export default function Book({ param }: { param?: string }) {
     toast.success("Booking confirmed", { description: when });
   };
 
-  if (done) return <Confirmation appt={done} email={form.email} files={files.length} bring={service.bring} />;
+  if (done) return <Confirmation appt={done} email={form.email} files={allFiles.length} bring={service.bring} />;
 
   const summary = <Summary service={service.name} length={lengthLabel(service)} date={date} time={time} copies={perDoc ? copies : undefined} total={total} quote={quote} mode={service.modes ? mode : undefined} pay={step === 3 ? payMethod : undefined} />;
 
@@ -184,6 +186,9 @@ export default function Book({ param }: { param?: string }) {
                             </div>
                             <p className="mt-2 text-sm text-cream-muted">Bring {d.copies + 2} copies: the {d.copies} you need, plus 2 extra copies for the notary.</p>
                           </div>
+                          <FilePicker id={`df-${i}`} files={d.files} onChange={(f) => setDoc(i, { files: f })} required={needsUpload}
+                            label={needsUpload ? <>Upload this document <span className="text-burgundy">*</span></> : <>Upload this document <span className="font-normal text-cream-dim">(optional)</span></>}
+                            hint={needsUpload ? "A clear photo or PDF of every page, including the page for the notary. We only use it to check that the document is complete, and we delete it once your booking is confirmed." : undefined} />
                         </div>
                       ))}
                       {docs.length < 20 && <Button type="button" variant="outline" className="justify-self-start" onClick={() => setDocs((all) => [...all, newDoc()])}>+ Add another type of document</Button>}
@@ -242,21 +247,13 @@ export default function Book({ param }: { param?: string }) {
                     </div>
                   )}
                   <div className="sm:col-span-2"><Label htmlFor="b-purpose">What is the document for? <span className="font-normal text-cream-dim">(optional)</span></Label><Input id="b-purpose" value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} placeholder="e.g. Bank requirement, LTO transfer, visa application" /></div>
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="b-files">{needsUpload ? <>Upload your document <span className="text-burgundy">*</span></> : "Upload your documents (optional)"}</Label>
-                    {needsUpload && <p className="-mt-1 mb-2 text-sm text-cream-dim">A clear photo or PDF of every page, including the page for the notary. We only use it to check that the document is complete, and we delete it once your booking is confirmed.</p>}
-                    <label htmlFor="b-files" className="flex cursor-pointer flex-col items-center gap-2 rounded-xl2 border border-dashed border-navy/20 px-4 py-6 text-center text-sm text-cream-muted transition-colors duration-150 hover:border-navy/40 hover:bg-navy/[0.03]">
-                      <Upload className="size-5" /> {needsUpload ? "Tap to add photos or a PDF of all the pages." : "Drop PDFs or photos here, or tap to choose. We review them before you arrive."}
-                      <input id="b-files" type="file" multiple accept=".pdf,image/*,.doc,.docx" className="sr-only" onChange={(e) => { const add = Array.from(e.target.files ?? []); const big = add.filter((f) => f.size > 20 * 1024 * 1024); if (big.length) toast.error("Some files are over 20 MB", { description: big.map((f) => f.name).join(", ") }); setFiles([...files, ...add.filter((f) => f.size <= 20 * 1024 * 1024)]); e.target.value = ""; }} />
-                    </label>
-                    {files.length > 0 && (
-                      <ul className="mt-3 space-y-2">{files.map((f, i) => (
-                        <li key={i} className="flex items-center justify-between gap-3 rounded-xl2 bg-navy/[0.05] px-3 py-2 text-sm">
-                          <span className="flex min-w-0 items-center gap-2"><FileText className="size-4 shrink-0 text-gold" /><span className="truncate">{f.name}</span></span>
-                          <button aria-label={"Remove " + f.name} onClick={() => setFiles(files.filter((_, j) => j !== i))} className="text-cream-muted hover:text-cream"><X className="size-4" /></button>
-                        </li>))}</ul>
-                    )}
-                  </div>
+                  {!perDoc && (
+                    <div className="sm:col-span-2">
+                      <FilePicker id="b-files" files={files} onChange={setFiles} required={needsUpload}
+                        label={needsUpload ? <>Upload your document <span className="text-burgundy">*</span></> : "Upload your documents (optional)"}
+                        hint={needsUpload ? "A clear photo or PDF of every page, including the page for the notary. We only use it to check that the document is complete, and we delete it once your booking is confirmed." : undefined} />
+                    </div>
+                  )}
                   <div className="sm:col-span-2"><Label htmlFor="b-notes">Anything we should know?</Label><Textarea id="b-notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Optional" className="min-h-[90px]" /></div>
                   <label className="flex items-start gap-3 text-sm text-cream-muted sm:col-span-2">
                     <input type="checkbox" checked={form.agree} onChange={(e) => setForm({ ...form, agree: e.target.checked })} className="mt-0.5 size-4 accent-[#6b1f2e]" />
@@ -303,7 +300,7 @@ export default function Book({ param }: { param?: string }) {
                 : <Button variant="pop" size="lg" disabled={!agreeRefund || saving} onClick={confirm}>{saving ? "Saving…" : quote ? "Request appointment" : payMethod === "desk" ? "Reserve slot" : supabase ? "Book and pay by QR" : `Pay ${peso(total)}`}</Button>}
             </div>
           </div>
-          {step === 2 && !canNext && <p className="mt-2 text-right text-sm text-cream-dim">{!docOk ? (needsUpload && !files.length ? "Upload your document, answer the questions above, and tick the box to continue." : "Answer the document questions, fill in your details, and tick the box to continue.") : "Fill in your name, email and mobile number, and tick the box to continue."}</p>}
+          {step === 2 && !canNext && <p className="mt-2 text-right text-sm text-cream-dim">{!docOk ? (needsUpload && (perDoc ? docs.some((d) => !d.files.length) : !files.length) ? (perDoc ? "Upload each document, answer the questions above, and tick the box to continue." : "Upload your document, answer the questions above, and tick the box to continue.") : "Answer the document questions, fill in your details, and tick the box to continue.") : "Fill in your name, email and mobile number, and tick the box to continue."}</p>}
         </div>
         <aside className="sticky top-24 hidden lg:block">{summary}</aside>
       </div>
@@ -431,6 +428,27 @@ function Confirmation({ appt, email, files, bring }: { appt: Appt; email: string
         <Button variant="pop" size="lg" onClick={() => go("portal")}>Go to client portal</Button>
         <Button variant="outline" size="lg" onClick={() => go("home")}>Back to home</Button>
       </div>
+    </div>
+  );
+}
+
+/** Photo/PDF picker with a removable file list (20 MB per file). */
+function FilePicker({ id, files, onChange, label, hint, required }: { id: string; files: File[]; onChange: (f: File[]) => void; label: import("react").ReactNode; hint?: string; required?: boolean }) {
+  return (
+    <div>
+      <Label htmlFor={id}>{label}</Label>
+      {hint && <p className="-mt-1 mb-2 text-sm text-cream-dim">{hint}</p>}
+      <label htmlFor={id} className="flex cursor-pointer flex-col items-center gap-2 rounded-xl2 border border-dashed border-navy/20 bg-paper/40 px-4 py-6 text-center text-sm text-cream-muted transition-colors duration-150 hover:border-navy/40 hover:bg-navy/[0.03]">
+        <Upload className="size-5" /> {required ? "Tap to add photos or a PDF of all the pages." : "Drop PDFs or photos here, or tap to choose. We review them before you arrive."}
+        <input id={id} type="file" multiple accept=".pdf,image/*,.doc,.docx" className="sr-only" onChange={(e) => { const add = Array.from(e.target.files ?? []); const big = add.filter((f) => f.size > 20 * 1024 * 1024); if (big.length) toast.error("Some files are over 20 MB", { description: big.map((f) => f.name).join(", ") }); onChange([...files, ...add.filter((f) => f.size <= 20 * 1024 * 1024)]); e.target.value = ""; }} />
+      </label>
+      {files.length > 0 && (
+        <ul className="mt-3 space-y-2">{files.map((f, i) => (
+          <li key={i} className="flex items-center justify-between gap-3 rounded-xl2 bg-navy/[0.05] px-3 py-2 text-sm">
+            <span className="flex min-w-0 items-center gap-2"><FileText className="size-4 shrink-0 text-gold" /><span className="truncate">{f.name}</span></span>
+            <button type="button" aria-label={"Remove " + f.name} onClick={() => onChange(files.filter((_, j) => j !== i))} className="text-cream-muted hover:text-cream"><X className="size-4" /></button>
+          </li>))}</ul>
+      )}
     </div>
   );
 }
