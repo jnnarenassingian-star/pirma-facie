@@ -257,7 +257,7 @@ export default function Book({ param }: { param?: string }) {
                   <div className="sm:col-span-2"><Label htmlFor="b-notes">Anything we should know?</Label><Textarea id="b-notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Optional" className="min-h-[90px]" /></div>
                   <label className="flex items-start gap-3 text-sm text-cream-muted sm:col-span-2">
                     <input type="checkbox" checked={form.agree} onChange={(e) => setForm({ ...form, agree: e.target.checked })} className="mt-0.5 size-4 accent-[#6b1f2e]" />
-                    I understand that I must appear in person with my original ID, and the document must be unsigned until then.
+                    I understand that I must appear in person with my original valid ID and a photocopy of it, and the document must be unsigned until then.
                   </label>
                 </Card>
               )}
