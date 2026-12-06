@@ -19,7 +19,8 @@ const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const steps = ["Service", "Date and time", "Your details", "Payment"] as const;
 type Pay = "gcash" | "card" | "desk";
 const ease = [0.22, 1, 0.36, 1] as const;
-const docTypes = ["Affidavit (e.g. of loss, of support)", "Joint affidavit", "Special power of attorney (SPA)", "General power of attorney", "Deed of sale (vehicle or personal property)", "Deed of donation", "Contract or agreement (lease, employment, loan)", "Waiver or quitclaim", "Undertaking or acknowledgment", "Sworn statement or certification", "Other"];
+const docTypes = ["Affidavit (e.g. of loss, of support)", "Joint affidavit", "Special power of attorney (SPA)", "General power of attorney", "Deed of sale (vehicle or personal property)", "Deed of donation", "Contract or agreement (lease, employment, loan)", "Waiver or quitclaim", "Undertaking or acknowledgment", "Sworn statement or certification", "More than one type", "Other"];
+const multiDoc = "More than one type";
 
 export default function Book({ param }: { param?: string }) {
   const [step, setStep] = useState(param && services.some((s) => s.id === param) ? 1 : 0);
@@ -48,8 +49,8 @@ export default function Book({ param }: { param?: string }) {
   const payMethod: Pay = quote ? "desk" : supabase && (pay === "card" || payFirst) ? "gcash" : pay;
   const asksSigners = ["notarize", "draft", "deed"].includes(service.id);
   const needsUpload = ["notarize", "deed"].includes(service.id);
-  const docOk = (!perDoc || (docTypesSel.length > 0 && (!docTypesSel.includes("Other") || otherDoc.trim().length > 1))) && (!asksSigners || signersInPh !== null) && (!needsUpload || files.length > 0);
-  const docLabel = docTypesSel.map((d) => (d === "Other" ? otherDoc.trim() : d.replace(/ \(.*\)$/, ""))).filter(Boolean).join(", ");
+  const docOk = (!perDoc || (docTypesSel.length > 0 && (!(docTypesSel.includes("Other") || docTypesSel.includes(multiDoc)) || otherDoc.trim().length > 1))) && (!asksSigners || signersInPh !== null) && (!needsUpload || files.length > 0);
+  const docLabel = docTypesSel.map((d) => (d === "Other" || d === multiDoc ? otherDoc.trim() : d.replace(/ \(.*\)$/, ""))).filter(Boolean).join(", ");
   const signersLabel = asksSigners && signersInPh ? (signersInPh === "yes" ? "Signatories: all in the Philippines" : "Signatories: some are abroad") : "";
   const purposeFull = [perDoc && docLabel ? `Document: ${docLabel}` : "", signersLabel, form.purpose.trim()].filter(Boolean).join(" · ");
   const canNext = [true, !!(date && time), !!(form.name && /\S+@\S+\.\S+/.test(form.email) && form.phone && form.agree && docOk), true][step];
@@ -146,32 +147,21 @@ export default function Book({ param }: { param?: string }) {
                   {perDoc && (
                     <div className="sm:col-span-2">
                       <Label>Type of document <span className="text-burgundy">*</span></Label>
-                      <p className="-mt-1 mb-2 text-sm text-cream-dim">Pick all that apply.</p>
-                      <div className="flex flex-wrap gap-2">
-                        {docTypes.map((d) => {
-                          const on = docTypesSel.includes(d);
-                          return (
-                            <button key={d} type="button" aria-pressed={on} onClick={() => setDocTypesSel((cur) => (on ? cur.filter((x) => x !== d) : [...cur, d]))}
-                              className={cn("min-h-10 rounded-full border px-4 py-2 text-left text-sm font-medium transition-colors duration-150", on ? "border-cream bg-navy text-paper" : "border-navy/15 hover:bg-navy/[0.06]")}>
-                              {on && <Check className="-ml-1 mr-1 inline size-3.5" />}{d}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {docTypesSel.includes("Other") && <Input className="mt-3" aria-label="Other type of document" value={otherDoc} onChange={(e) => setOtherDoc(e.target.value)} placeholder="What document is it?" />}
+                      <Select aria-label="Type of document" value={docTypesSel[0] ?? ""} onChange={(e) => setDocTypesSel(e.target.value ? [e.target.value] : [])}>
+                        <option value="" disabled>Choose the type of document</option>
+                        {docTypes.map((d) => <option key={d} value={d}>{d}</option>)}
+                      </Select>
+                      {(docTypesSel.includes("Other") || docTypesSel.includes(multiDoc)) && <Input className="mt-3" aria-label={docTypesSel.includes("Other") ? "Other type of document" : "List the types of documents"} value={otherDoc} onChange={(e) => setOtherDoc(e.target.value)} placeholder={docTypesSel.includes("Other") ? "What document is it?" : "e.g. 2 affidavits of loss and 1 SPA"} />}
                     </div>
                   )}
                   {asksSigners && (
                     <div className="sm:col-span-2">
                       <Label>Are all the people signing the document here in the Philippines? <span className="text-burgundy">*</span></Label>
-                      <div className="mt-1 flex flex-wrap gap-2" role="radiogroup" aria-label="Signatories in the Philippines">
-                        {([["yes", "Yes, all are in the Philippines"], ["no", "No, someone is abroad"]] as const).map(([v, t]) => (
-                          <button key={v} type="button" role="radio" aria-checked={signersInPh === v} onClick={() => setSignersInPh(v)}
-                            className={cn("min-h-11 rounded-full border px-5 py-2 text-left text-[15px] font-medium transition-colors duration-150", signersInPh === v ? "border-cream bg-navy text-paper" : "border-navy/15 hover:bg-navy/[0.06]")}>
-                            {t}
-                          </button>
-                        ))}
-                      </div>
+                      <Select aria-label="Are all the people signing here in the Philippines?" value={signersInPh ?? ""} onChange={(e) => setSignersInPh((e.target.value || null) as "yes" | "no" | null)}>
+                        <option value="" disabled>Choose an answer</option>
+                        <option value="yes">Yes, all are in the Philippines</option>
+                        <option value="no">No, someone is abroad</option>
+                      </Select>
                       {signersInPh === "no" && <p className="mt-3 rounded-2xl bg-amber-500/10 p-3 text-sm text-amber-900">Every signatory has to appear in person before the notary. We'll contact you before your visit to talk about the options for anyone who is abroad. Please list their names and where they are in the notes below.</p>}
                     </div>
                   )}
@@ -210,7 +200,7 @@ export default function Book({ param }: { param?: string }) {
                         <Button variant="glass" size="icon" aria-label="Fewer documents" onClick={() => setCopies((c) => Math.max(1, c - 1))}>−</Button>
                         <NumberFlow value={copies} className="w-8 text-center font-display text-2xl font-bold tnum" />
                         <Button variant="glass" size="icon" aria-label="More documents" onClick={() => setCopies((c) => Math.min(20, c + 1))}>+</Button>
-                        <span className="text-sm text-cream-muted">{peso(service.price ?? 0)} per document. Bring at least 4 copies of each.</span>
+                        <span className="text-sm text-cream-muted">{peso(service.price ?? 0)} per document. Bring the number of copies you need, plus 2 extra copies for the notary.</span>
                       </div>
                     </div>
                   )}
